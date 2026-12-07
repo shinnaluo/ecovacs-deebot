@@ -38,6 +38,7 @@ from .hardware import (
     Registration,
     clear_negative_cache,
     device_info_for,
+    health,
     register,
     registered,
 )
@@ -135,6 +136,44 @@ def _pinned_classes(hass: HomeAssistant, class_map: ClassMap) -> set[str]:
     return pinned
 
 
+async def _async_check_classes(
+    hass: HomeAssistant, device_classes: list[str]
+) -> dict[str, dict]:
+    """Resolve each registered class and turn failures into repairs.
+
+    Registration is bookkeeping; resolution is the thing that decides whether
+    entities appear. If a future deebot-client stops reading the cache we patch,
+    the robot silently vanishes - so the failure gets a repair entry instead of
+    only a log line.
+    """
+    report: dict[str, dict] = await hass.async_add_executor_job(
+        health, list(device_classes)
+    )
+
+    for device_class, item in report.items():
+        issue_id = f"not_resolving_{device_class}"
+        if item["resolves"]:
+            ir.async_delete_issue(hass, DOMAIN, issue_id)
+            continue
+
+        ir.async_create_issue(
+            hass,
+            DOMAIN,
+            issue_id,
+            is_fixable=False,
+            severity=ir.IssueSeverity.ERROR,
+            translation_key="class_not_resolving",
+            translation_placeholders={
+                "device_class": device_class,
+                "profile": item["profile"] or PROFILE_AUTO,
+                "detail": item["error"] or "unknown error",
+            },
+            learn_more_url=DOCUMENTATION_URL,
+        )
+
+    return report
+
+
 async def _async_sync_issues(hass: HomeAssistant, class_map: ClassMap) -> None:
     """Turn "a class was silently taken over" into a visible repair.
 
@@ -196,6 +235,8 @@ async def _async_sync_issues(hass: HomeAssistant, class_map: ClassMap) -> None:
             translation_placeholders={"device_class": device_class},
             learn_more_url=DOCUMENTATION_URL,
         )
+
+    await _async_check_classes(hass, sorted(registered()))
 
 
 async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:

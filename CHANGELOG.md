@@ -1,5 +1,20 @@
 # Changelog
 
+## 1.4.0
+
+**新增**
+
+- **`check_classes` 服务**：按 deebot-client 的真实解析路径逐个探测已钉死的 class，返回
+  `resolves` / `source`（`cache` / `module` / `missing`）/ `profile` / `error`，并附库版本与接缝状态。
+  注册成功不等于能用——这个服务查的是"能不能用"。
+- **接管失效的修复提示**：`hardware.health()` 在每次条目 setup 与 `_async_sync_issues` 时运行，
+  若某个 class 注册了却解析不到，会在「设置 → 系统 → 修复」里生成 `class_not_resolving` 错误项，
+  写明档位与失败原因；恢复正常后自动消失。升级 HA 后机器人静默消失的情况不再只有一行日志。
+
+**内部**
+
+- 用例 49 → 53（`health` 四例：正常、缓存被丢弃、未注册、库缺失）。
+
 ## 1.3.1
 
 **新增**

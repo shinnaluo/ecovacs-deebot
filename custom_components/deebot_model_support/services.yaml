@@ -70,3 +70,18 @@ scan_unknown_classes:
     Read homeassistant.log, find the "not supported" warnings Ecovacs wrote and
     return the device names with their class ids. Nothing is changed.
   fields: {}
+
+check_classes:
+  name: Check pinned classes
+  description: >-
+    Resolve the pinned classes the way deebot-client does and report per class
+    whether it resolves, which profile it borrowed and why it failed if it did.
+    Use this after a Home Assistant upgrade when a robot suddenly disappears.
+  fields:
+    device_class:
+      name: Device class
+      description: >-
+        Optional. Check only this class instead of every pinned class.
+      example: a6hvwf
+      selector:
+        text:

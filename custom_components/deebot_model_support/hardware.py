@@ -362,6 +362,67 @@ def seam_status() -> dict[str, Any]:
     }
 
 
+def _probe(device_class: str) -> tuple[bool, str, str | None]:
+    """Resolve one class the way deebot-client would; returns (ok, source, error)."""
+    hardware = _hardware_module()
+
+    devices = getattr(hardware, "_DEVICES", None)
+    if isinstance(devices, dict) and devices.get(device_class) is not None:
+        return True, "cache", None
+
+    fullname = f"{HARDWARE_PACKAGE}.{device_class}"
+    try:
+        module = importlib.import_module(fullname)
+    except Exception as err:  # noqa: BLE001 - the message is the point
+        return False, "missing", f"{type(err).__name__}: {err}"
+
+    factory = getattr(module, "get_device_info", None)
+    if factory is None:
+        return False, "module", f"{fullname} has no get_device_info()"
+
+    try:
+        factory()
+    except Exception as err:  # noqa: BLE001 - donor module itself is broken
+        return False, "module", f"{type(err).__name__}: {err}"
+
+    return True, "module", None
+
+
+def health(device_classes: list[str]) -> dict[str, dict[str, Any]]:
+    """Resolve each class for real and report why it would (not) work.
+
+    A registration that succeeds is not proof the class is usable: the write
+    can land in a cache the current library no longer reads, or the donor
+    module can import while its capability table fails to build. Both look
+    identical to a user ("the robot is still missing"), so this probe exists.
+
+    Blocking, call it from an executor.
+    """
+    report: dict[str, dict[str, Any]] = {}
+
+    for device_class in device_classes:
+        registration = _REGISTERED.get(device_class)
+        try:
+            ok, source, error = _probe(device_class)
+        except DeebotClientMissing as err:
+            ok, source, error = False, "missing", str(err)
+
+        report[device_class] = {
+            "registered": registration is not None,
+            "mechanism": registration.mechanism if registration else None,
+            "profile": (
+                registration.profile.key
+                if registration and registration.profile
+                else None
+            ),
+            "resolves": ok,
+            "source": source,
+            "error": error,
+        }
+
+    return report
+
+
 def registered() -> dict[str, Registration]:
     """Copy of the registrations made by this integration."""
     return dict(_REGISTERED)

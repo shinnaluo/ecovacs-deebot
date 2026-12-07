@@ -56,6 +56,10 @@
     "native_support": {
       "title": "Model {device_class} is supported officially - this integration can go",
       "description": "The installed deebot-client already ships the capability definition for `{device_class}`. This integration did not step in; the official definition is in use.\n\nOnce the device looks right in the Ecovacs integration, remove \"Ecovacs Deebot\" - entity IDs and history are kept."
+    },
+    "class_not_resolving": {
+      "title": "Borrowed support for {device_class} stopped working",
+      "description": "This integration maps `{device_class}` to profile `{profile}`, but the installed deebot-client cannot resolve it, so the device stays unavailable.\n\nReason: {detail}\n\nThe usual cause is a Home Assistant upgrade that changed deebot-client internals. Call the service `deebot_model_support.check_classes` for details: if the seam entries reported there are false, this integration needs an update; otherwise try another profile."
     }
   },
   "selector": {

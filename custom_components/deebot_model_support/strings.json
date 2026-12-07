@@ -56,6 +56,10 @@
     "native_support": {
       "title": "官方已支持机型 {device_class}，本集成可以删除了",
       "description": "当前安装的 deebot-client 已经自带 `{device_class}` 的能力定义，本集成没有插手，用的就是官方定义。\n\n确认设备在 Ecovacs 集成里正常后，删除「Ecovacs Deebot」这条集成即可，实体 ID 与历史数据都会保留。"
+    },
+    "class_not_resolving": {
+      "title": "机型 {device_class} 的接管失效了",
+      "description": "本集成把 `{device_class}` 映射到了档位 `{profile}`，但当前 deebot-client 无法解析它，所以设备会一直显示为不可用。\n\n原因：{detail}\n\n常见情况是 Home Assistant 升级后 deebot-client 改了内部结构。请调用服务 `deebot_model_support.check_classes` 查看详情：如果「接缝」项变成 false，本集成需要更新；否则换一个档位即可。"
     }
   },
   "selector": {

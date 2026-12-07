@@ -152,6 +152,56 @@ def test_seam_status_reports_caches(fake_client):
     assert status["resolver"] is True
 
 
+def test_health_reports_resolvable_registration(fake_client):
+    """A pinned class that really resolves must be reported as healthy."""
+    hardware = _hardware_module()
+    hardware.register("a6hvwf", "x9_pro_omni")
+
+    report = hardware.health(["a6hvwf"])
+
+    assert report["a6hvwf"]["resolves"] is True
+    assert report["a6hvwf"]["registered"] is True
+    assert report["a6hvwf"]["mechanism"] == "registry"
+    assert report["a6hvwf"]["profile"] == "x9_pro_omni"
+    assert report["a6hvwf"]["error"] is None
+
+
+def test_health_reports_class_that_no_longer_resolves(fake_client):
+    """A registration the library no longer honours must surface, not hide."""
+    hardware = _hardware_module()
+    library = _library()
+
+    hardware.register("a6hvwf", "x9_pro_omni")
+    # Simulate an upgrade that drops the cache we wrote into.
+    library._DEVICES.clear()
+
+    report = hardware.health(["a6hvwf"])
+
+    assert report["a6hvwf"]["resolves"] is False
+    assert report["a6hvwf"]["registered"] is True
+    assert isinstance(report["a6hvwf"]["error"], str)
+
+
+def test_health_reports_unpinned_class(fake_client):
+    hardware = _hardware_module()
+
+    report = hardware.health(["ab12cd"])
+
+    assert report["ab12cd"]["registered"] is False
+    assert report["ab12cd"]["profile"] is None
+    assert report["ab12cd"]["resolves"] is False
+
+
+def test_health_survives_missing_library(component):
+    for key in [key for key in sys.modules if key.startswith("deebot_client")]:
+        del sys.modules[key]
+
+    report = _hardware_module().health(["a6hvwf"])
+
+    assert report["a6hvwf"]["resolves"] is False
+    assert "deebot-client" in report["a6hvwf"]["error"]
+
+
 def test_missing_library_raises_actionable_error(component):
     for key in [key for key in sys.modules if key.startswith("deebot_client")]:
         del sys.modules[key]

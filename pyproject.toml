@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "ecovacs-deebot"
-version = "1.3.1"
+version = "1.4.0"
 description = "Home Assistant: support Ecovacs Deebot device classes that deebot-client does not ship yet"
 readme = "README.md"
 requires-python = ">=3.12"
@@ -23,5 +23,6 @@ exclude = ["vendor", "**/*.md"]
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "UP", "B", "ASYNC"]
+
 
 

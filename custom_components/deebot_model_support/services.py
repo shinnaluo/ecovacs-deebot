@@ -35,7 +35,15 @@ from .const import (
     PROFILE_AUTO,
 )
 from .discovery import scan_log
-from .hardware import native_module_exists, register, unregister
+from .hardware import (
+    client_version,
+    health,
+    native_module_exists,
+    register,
+    registered,
+    seam_status,
+    unregister,
+)
 from .profiles import PROFILES
 
 _LOGGER = logging.getLogger(__name__)
@@ -44,6 +52,7 @@ SERVICE_PIN_CLASS = "pin_class"
 SERVICE_UNPIN_CLASS = "unpin_class"
 SERVICE_ADOPT_DETECTED = "adopt_detected"
 SERVICE_SCAN_UNKNOWN = "scan_unknown_classes"
+SERVICE_CHECK_CLASSES = "check_classes"
 
 #: Same shape the config flow accepts.
 DEVICE_CLASS_PATTERN = r"^[a-z0-9]{4,32}$"
@@ -62,6 +71,10 @@ UNPIN_CLASS_SCHEMA = vol.Schema(
 
 ADOPT_SCHEMA = vol.Schema(
     {vol.Optional(CONF_PROFILE, default=PROFILE_AUTO): vol.In(KNOWN_PROFILES)}
+)
+
+CHECK_SCHEMA = vol.Schema(
+    {vol.Optional(CONF_DEVICE_CLASS): cv.matches_regex(DEVICE_CLASS_PATTERN)}
 )
 
 
@@ -193,6 +206,25 @@ async def _async_scan_unknown(
     }
 
 
+async def _async_check_classes(
+    hass: HomeAssistant, call: ServiceCall
+) -> ServiceResponse:
+    """Resolve the pinned classes for real and report what breaks."""
+    requested: str | None = call.data.get(CONF_DEVICE_CLASS)
+    pinned = set(hass.data.get(DOMAIN, {}).get("pinned", ()))
+    classes = [requested] if requested else sorted(set(registered()) | pinned)
+
+    report = await hass.async_add_executor_job(health, classes)
+
+    return {
+        "deebot_client": client_version(),
+        "seam": await hass.async_add_executor_job(seam_status),
+        "classes": report,
+        "healthy": all(item["resolves"] for item in report.values()),
+        "checked": len(report),
+    }
+
+
 @callback
 def async_setup_services(hass: HomeAssistant) -> None:
     """Register the services once per process."""
@@ -210,6 +242,9 @@ def async_setup_services(hass: HomeAssistant) -> None:
 
     async def handle_scan(call: ServiceCall) -> ServiceResponse:
         return await _async_scan_unknown(hass, call)
+
+    async def handle_check(call: ServiceCall) -> ServiceResponse:
+        return await _async_check_classes(hass, call)
 
     hass.services.async_register(
         DOMAIN, SERVICE_PIN_CLASS, handle_pin, schema=PIN_CLASS_SCHEMA
@@ -229,5 +264,12 @@ def async_setup_services(hass: HomeAssistant) -> None:
         SERVICE_SCAN_UNKNOWN,
         handle_scan,
         schema=vol.Schema({}),
+        supports_response=SupportsResponse.ONLY,
+    )
+    hass.services.async_register(
+        DOMAIN,
+        SERVICE_CHECK_CLASSES,
+        handle_check,
+        schema=CHECK_SCHEMA,
         supports_response=SupportsResponse.ONLY,
     )
