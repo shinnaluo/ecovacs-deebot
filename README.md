@@ -1,10 +1,11 @@
-# Deebot Model Support · 科沃斯未知机型支持
+# Ecovacs Deebot · 科沃斯未知机型支持
 
 让 Home Assistant 的官方 **Ecovacs** 集成认识 `deebot-client` 里还没有的机型，
 不用改 `site-packages`、不用 fork 官方集成、也不用一个机型发一个包。
 
-> 原名 `deebot-x11pro`（最初只为 DEEBOT X11 PRO OMNI / `a6hvwf` 而写）。
-> GitHub 会自动把旧链接跳转到新仓库；实体 ID 与历史数据不受影响。
+> 集成显示名 `Ecovacs Deebot`，domain 仍是 `deebot_model_support`（HA 的 domain 只能是
+> 小写字母/数字/下划线，且一旦发布就不该再改），仓库名 `deebot-model-support`。
+> 更早叫过 `deebot-x11pro`，GitHub 会自动跳转；实体 ID 与历史数据不受影响。
 
 - 一个 device class = 一条配置，可以并存多台不同机型；
 - 机型与能力的映射是**数据**（UI 或一个 JSON 文件），不是代码；
