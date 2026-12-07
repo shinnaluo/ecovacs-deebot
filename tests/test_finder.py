@@ -85,3 +85,21 @@ def test_other_packages_are_untouched(fake_client):
         pass
     else:  # pragma: no cover - regression guard
         raise AssertionError("finder leaked outside deebot_client.hardware")
+
+
+def test_missing_donor_does_not_recurse(fake_client):
+    """With the catch-all active, a donor that is not installed must fail clean.
+
+    Regression guard: resolving a profile checked availability through
+    sys.meta_path, so the finder reported the missing donor as present and
+    ``get_device_info()`` called back into resolution until RecursionError.
+    """
+    _install()
+    hardware = _hardware()
+
+    try:
+        hardware.register("a6hvwf", "x2_omni")  # e6ofmn is not in the stub
+    except hardware.ProfileError as err:
+        assert "x2_omni" in str(err)
+    else:  # pragma: no cover - regression guard
+        raise AssertionError("missing donor was accepted")
