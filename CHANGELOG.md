@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.1.2
+
+**变更**
+
+- 集成显示名改为 **Ecovacs Deebot**（manifest / HACS / 常量统一）。
+  domain 保持 `deebot_model_support` 不变，已有配置条目与实体不受影响。
+
 ## 1.1.1
 
 **修复**
