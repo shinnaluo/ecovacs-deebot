@@ -1,6 +1,6 @@
 {
   "domain": "deebot_model_support",
-  "name": "Deebot Model Support",
+  "name": "Ecovacs Deebot",
   "codeowners": ["@shinnaluo"],
   "config_flow": true,
   "dependencies": ["ecovacs"],
@@ -9,5 +9,5 @@
   "iot_class": "cloud_polling",
   "issue_tracker": "https://github.com/shinnaluo/deebot-model-support/issues",
   "requirements": [],
-  "version": "1.1.1"
+  "version": "1.1.2"
 }
