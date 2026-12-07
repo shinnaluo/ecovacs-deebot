@@ -29,7 +29,8 @@ custom_components/ecovacs_deebot/
   diagnostics.py      ← 改：加 model_support 段
   manifest.json       ← 改：域名、依赖、打包信息
   services.yaml       ← 改：本项目自己的四个服务
-  strings.json        ← 改：选项流与修复项文案
+  strings.json        ← 改：选项流、服务与修复项文案，去掉 `[%key:...]` 引用
+  translations/       ← 新增：`en.json` 与 `zh-Hans.json`，中文侧全量翻译（上游仓库不带翻译）
   device_support.py   ← 新增：借用能力表的决策与探测
   support_services.py ← 新增：四个服务
   profiles.py         ← 新增：档位表

@@ -153,6 +153,56 @@ def test_profile_selector_lists_every_profile_the_code_ships(component):
     assert options - shipped == {const.PROFILE_AUTO}
 
 
+def _leaf_values(data, prefix: str = "") -> dict[str, str]:
+    """Same walk as ``_flatten`` but keeping the text, for translation checks."""
+    values = {}
+    for key, value in data.items():
+        path = f"{prefix}.{key}" if prefix else key
+        if isinstance(value, dict):
+            values |= _leaf_values(value, path)
+        elif isinstance(value, str):
+            values[path] = value
+    return values
+
+
+CJK = re.compile(r"[\u4e00-\u9fff]")
+
+
+def test_no_unresolved_translation_references():
+    """A custom component never expands ``[%key:...]``; it would render verbatim."""
+    sources = [COMPONENT / "strings.json", *(COMPONENT / "translations").glob("*.json")]
+    for source in sources:
+        text = source.read_text(encoding="utf-8")
+        assert "[%key:" not in text, (
+            f"{source.name} still contains a Lokalise reference"
+        )
+
+
+def test_chinese_entity_names_are_translated():
+    """Entity ids are user visible; an English name means the translation was missed."""
+    zh = TRANSLATIONS["zh-Hans"]
+    untranslated = []
+    for platform, entities in zh["entity"].items():
+        for key, value in entities.items():
+            name = value.get("name") if isinstance(value, dict) else value
+            if not name:
+                continue
+            if not CJK.search(name):
+                untranslated.append(f"entity.{platform}.{key} = {name}")
+    assert not untranslated, "still English: " + ", ".join(untranslated)
+
+
+def test_chinese_dialogs_are_translated():
+    """Config/options/exceptions/services copy is what people read while setting up."""
+    zh = TRANSLATIONS["zh-Hans"]
+    untranslated = []
+    for block in ("config", "options", "exceptions", "services"):
+        for path, value in _leaf_values(zh[block]).items():
+            if not CJK.search(value):
+                untranslated.append(f"{block}.{path} = {value}")
+    assert not untranslated, "still English: " + ", ".join(untranslated)
+
+
 def test_self_hosted_mode_is_gone():
     """2.1.0 dropped self-hosted instances: cloud only, no leftover surface."""
     const = (COMPONENT / "const.py").read_text(encoding="utf-8")

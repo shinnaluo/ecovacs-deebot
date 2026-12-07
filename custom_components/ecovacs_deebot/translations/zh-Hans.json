@@ -1,456 +1,499 @@
 {
-  "config": {
-    "abort": {
-      "already_configured": "This account is already configured."
-    },
-    "error": {
-      "cannot_connect": "Failed to connect",
-      "invalid_auth": "Invalid authentication",
-      "invalid_verification_code": "验证码无效或已过期。",
-      "unknown": "Unexpected error"
-    },
-    "step": {
-      "auth": {
-        "data": {
-          "country": "Country",
-          "password": "Password",
-          "username": "Username"
-        }
-      },
-      "device_verification": {
-        "data": {
-          "verification_code": "验证码"
+    "config": {
+        "abort": {
+            "already_configured": "该账号已配置，无需重复添加。"
         },
-        "description": "Enter the verification code Ecovacs sent to {username} to confirm Home Assistant as a trusted device."
-      },
-      "reauth_confirm": {
-        "data": {
-          "password": "Password"
+        "error": {
+            "cannot_connect": "无法连接服务器",
+            "invalid_auth": "账号或密码错误",
+            "invalid_verification_code": "验证码无效或已过期。",
+            "unknown": "未知错误"
         },
-        "description": "Enter the Ecovacs password for {username} to reconnect the integration."
-      }
-    }
-  },
-  "entity": {
-    "binary_sensor": {
-      "water_mop_attached": {
-        "name": "Mop attached"
-      }
-    },
-    "button": {
-      "relocate": {
-        "name": "Relocate"
-      },
-      "reset_lifespan_air_freshener": {
-        "name": "Reset air freshener lifespan"
-      },
-      "reset_lifespan_blade": {
-        "name": "Reset blade lifespan"
-      },
-      "reset_lifespan_brush": {
-        "name": "Reset main brush lifespan"
-      },
-      "reset_lifespan_cleaning_solution": {
-        "name": "Reset cleaning solution lifespan"
-      },
-      "reset_lifespan_dust_bag": {
-        "name": "Reset dust bag lifespan"
-      },
-      "reset_lifespan_dust_bucket": {
-        "name": "Reset dust bucket lifespan"
-      },
-      "reset_lifespan_dust_case_heap": {
-        "name": "Reset dust bin filter lifespan"
-      },
-      "reset_lifespan_dust_container_filter": {
-        "name": "Reset dust container filter lifespan"
-      },
-      "reset_lifespan_filter": {
-        "name": "Reset filter lifespan"
-      },
-      "reset_lifespan_hand_filter": {
-        "name": "Reset hand filter lifespan"
-      },
-      "reset_lifespan_heavy_duty_cleaning_solution": {
-        "name": "Reset heavy-duty cleaning solution lifespan"
-      },
-      "reset_lifespan_lens_brush": {
-        "name": "Reset lens brush lifespan"
-      },
-      "reset_lifespan_mop_washing_tray": {
-        "name": "Reset mop washing tray lifespan"
-      },
-      "reset_lifespan_round_mop": {
-        "name": "Reset round mop lifespan"
-      },
-      "reset_lifespan_sewage_box": {
-        "name": "Reset sewage box lifespan"
-      },
-      "reset_lifespan_side_brush": {
-        "name": "Reset side brush lifespan"
-      },
-      "reset_lifespan_station_filter": {
-        "name": "Reset station filter lifespan"
-      },
-      "reset_lifespan_strainer": {
-        "name": "Reset strainer lifespan"
-      },
-      "reset_lifespan_trimmer_brush": {
-        "name": "Reset edge trimmer brush lifespan"
-      },
-      "reset_lifespan_unit_care": {
-        "name": "Reset unit care lifespan"
-      },
-      "reset_lifespan_uv_sanitizer": {
-        "name": "Reset UV sanitizer lifespan"
-      },
-      "reset_lifespan_water_sink": {
-        "name": "Reset water sink lifespan"
-      },
-      "reset_lifespan_weed_rope": {
-        "name": "Reset edge trimmer line lifespan"
-      },
-      "station_action_clean_base": {
-        "name": "Clean base"
-      },
-      "station_action_dry_mop": {
-        "name": "Dry mop"
-      },
-      "station_action_empty_dustbin": {
-        "name": "Empty dustbin"
-      },
-      "station_action_wash_mop": {
-        "name": "Wash mop"
-      }
-    },
-    "event": {
-      "last_job": {
-        "name": "Last job",
-        "state_attributes": {
-          "event_type": {
-            "state": {
-              "finished": "Finished",
-              "finished_with_warnings": "Finished with warnings",
-              "manually_stopped": "Manually stopped"
+        "step": {
+            "auth": {
+                "data": {
+                    "country": "国家/地区",
+                    "password": "密码",
+                    "username": "账号（邮箱或手机号）"
+                },
+                "description": "使用科沃斯（Ecovacs）App 的账号登录。",
+                "title": "登录科沃斯账号"
+            },
+            "device_verification": {
+                "data": {
+                    "verification_code": "验证码"
+                },
+                "description": "请输入科沃斯发送给 {username} 的验证码，以将 Home Assistant 确认为受信任设备。",
+                "title": "输入验证码"
+            },
+            "reauth_confirm": {
+                "data": {
+                    "password": "密码"
+                },
+                "description": "请输入 {username} 的科沃斯密码，以重新连接集成。",
+                "title": "重新认证"
             }
-          }
         }
-      }
     },
-    "image": {
-      "map": {
-        "name": "Map"
-      }
-    },
-    "number": {
-      "clean_count": {
-        "name": "Clean count"
-      },
-      "cut_direction": {
-        "name": "Cut direction"
-      },
-      "mop_wash_interval": {
-        "name": "Mop wash interval"
-      },
-      "volume": {
-        "name": "Volume"
-      },
-      "water_amount": {
-        "name": "Water flow level"
-      }
-    },
-    "select": {
-      "active_map": {
-        "name": "Active map"
-      },
-      "auto_empty": {
-        "name": "Auto-empty frequency",
-        "state": {
-          "auto": "Auto",
-          "min_10": "10 minutes",
-          "min_15": "15 minutes",
-          "min_25": "25 minutes",
-          "smart": "Smart"
-        }
-      },
-      "efficiency_mode": {
-        "name": "Efficiency mode",
-        "state": {
-          "energy_efficient_mode": "Energy efficient",
-          "standard_mode": "Standard"
-        }
-      },
-      "water_amount": {
-        "name": "[%key:component::ecovacs::entity::number::water_amount::name%]",
-        "state": {
-          "high": "[%key:common::state::high%]",
-          "low": "[%key:common::state::low%]",
-          "medium": "[%key:common::state::medium%]",
-          "ultrahigh": "Ultrahigh"
-        }
-      },
-      "work_mode": {
-        "name": "Work mode",
-        "state": {
-          "mop": "Mop",
-          "mop_after_vacuum": "Mop after vacuum",
-          "vacuum": "Vacuum",
-          "vacuum_and_mop": "Vacuum & mop"
-        }
-      }
-    },
-    "sensor": {
-      "error": {
-        "name": "Error",
-        "state_attributes": {
-          "description": {
-            "name": "Description"
-          }
-        }
-      },
-      "lifespan_air_freshener": {
-        "name": "Air freshener lifespan"
-      },
-      "lifespan_blade": {
-        "name": "Blade lifespan"
-      },
-      "lifespan_brush": {
-        "name": "Main brush lifespan"
-      },
-      "lifespan_cleaning_solution": {
-        "name": "Cleaning solution lifespan"
-      },
-      "lifespan_dust_bag": {
-        "name": "Dust bag lifespan"
-      },
-      "lifespan_dust_bucket": {
-        "name": "Dust bucket lifespan"
-      },
-      "lifespan_dust_case_heap": {
-        "name": "Dust bin filter lifespan"
-      },
-      "lifespan_dust_container_filter": {
-        "name": "Dust container filter lifespan"
-      },
-      "lifespan_filter": {
-        "name": "Filter lifespan"
-      },
-      "lifespan_hand_filter": {
-        "name": "Hand filter lifespan"
-      },
-      "lifespan_heavy_duty_cleaning_solution": {
-        "name": "Heavy-duty cleaning solution lifespan"
-      },
-      "lifespan_lens_brush": {
-        "name": "Lens brush lifespan"
-      },
-      "lifespan_main_brush": {
-        "name": "[%key:component::ecovacs::entity::sensor::lifespan_brush::name%]"
-      },
-      "lifespan_mop_washing_tray": {
-        "name": "Mop washing tray lifespan"
-      },
-      "lifespan_round_mop": {
-        "name": "Round mop lifespan"
-      },
-      "lifespan_sewage_box": {
-        "name": "Sewage box lifespan"
-      },
-      "lifespan_side_brush": {
-        "name": "Side brush lifespan"
-      },
-      "lifespan_station_filter": {
-        "name": "Station filter lifespan"
-      },
-      "lifespan_strainer": {
-        "name": "Strainer lifespan"
-      },
-      "lifespan_trimmer_brush": {
-        "name": "Edge trimmer brush lifespan"
-      },
-      "lifespan_unit_care": {
-        "name": "Unit care lifespan"
-      },
-      "lifespan_uv_sanitizer": {
-        "name": "UV sanitizer lifespan"
-      },
-      "lifespan_water_sink": {
-        "name": "Water sink lifespan"
-      },
-      "lifespan_weed_rope": {
-        "name": "Edge trimmer line lifespan"
-      },
-      "network_ip": {
-        "name": "IP address"
-      },
-      "network_rssi": {
-        "name": "Wi-Fi RSSI"
-      },
-      "network_ssid": {
-        "name": "Wi-Fi SSID"
-      },
-      "station_state": {
-        "name": "Station state",
-        "state": {
-          "drying_mop": "Drying mop",
-          "emptying_dustbin": "Emptying dustbin",
-          "idle": "[%key:common::state::idle%]",
-          "washing_mop": "Washing mop"
-        }
-      },
-      "stats_area": {
-        "name": "Area cleaned"
-      },
-      "stats_area_mower": {
-        "name": "Area mowed"
-      },
-      "stats_time": {
-        "name": "Cleaning duration"
-      },
-      "stats_time_mower": {
-        "name": "Mowing duration"
-      },
-      "total_stats_area": {
-        "name": "Total area cleaned"
-      },
-      "total_stats_area_mower": {
-        "name": "Total area mowed"
-      },
-      "total_stats_cleanings": {
-        "name": "Total cleanings"
-      },
-      "total_stats_cleanings_mower": {
-        "name": "Total mowings"
-      },
-      "total_stats_time": {
-        "name": "Total cleaning duration"
-      },
-      "total_stats_time_mower": {
-        "name": "Total mowing duration"
-      }
-    },
-    "switch": {
-      "advanced_mode": {
-        "name": "Advanced mode"
-      },
-      "auto_empty": {
-        "name": "Auto-empty"
-      },
-      "border_spin": {
-        "name": "Border spin"
-      },
-      "border_switch": {
-        "name": "Border switch"
-      },
-      "carpet_auto_fan_boost": {
-        "name": "Carpet auto-boost suction"
-      },
-      "child_lock": {
-        "name": "Child lock"
-      },
-      "clean_preference": {
-        "name": "Clean preference"
-      },
-      "continuous_cleaning": {
-        "name": "Continuous cleaning"
-      },
-      "cross_map_border_warning": {
-        "name": "Cross map border warning"
-      },
-      "move_up_warning": {
-        "name": "Move up warning"
-      },
-      "safe_protect": {
-        "name": "Safe protect"
-      },
-      "true_detect": {
-        "name": "True detect"
-      }
-    },
-    "vacuum": {
-      "vacuum": {
-        "state_attributes": {
-          "fan_speed": {
-            "state": {
-              "max": "Max",
-              "max_plus": "Max+",
-              "normal": "[%key:common::state::normal%]",
-              "quiet": "Quiet"
+    "entity": {
+        "binary_sensor": {
+            "water_mop_attached": {
+                "name": "拖布已安装"
             }
-          },
-          "rooms": {
-            "name": "Rooms"
-          }
+        },
+        "button": {
+            "relocate": {
+                "name": "重新定位"
+            },
+            "reset_lifespan_air_freshener": {
+                "name": "重置空气清新剂寿命"
+            },
+            "reset_lifespan_blade": {
+                "name": "重置刀片寿命"
+            },
+            "reset_lifespan_brush": {
+                "name": "重置主刷寿命"
+            },
+            "reset_lifespan_cleaning_solution": {
+                "name": "重置清洁液寿命"
+            },
+            "reset_lifespan_dust_bag": {
+                "name": "重置尘袋寿命"
+            },
+            "reset_lifespan_dust_bucket": {
+                "name": "重置尘桶寿命"
+            },
+            "reset_lifespan_dust_case_heap": {
+                "name": "重置尘盒滤网寿命"
+            },
+            "reset_lifespan_dust_container_filter": {
+                "name": "重置集尘容器滤网寿命"
+            },
+            "reset_lifespan_filter": {
+                "name": "重置滤网寿命"
+            },
+            "reset_lifespan_hand_filter": {
+                "name": "重置手持滤网寿命"
+            },
+            "reset_lifespan_heavy_duty_cleaning_solution": {
+                "name": "重置强力清洁液寿命"
+            },
+            "reset_lifespan_lens_brush": {
+                "name": "重置镜头刷寿命"
+            },
+            "reset_lifespan_mop_washing_tray": {
+                "name": "重置洗拖布盘寿命"
+            },
+            "reset_lifespan_round_mop": {
+                "name": "重置圆盘拖布寿命"
+            },
+            "reset_lifespan_sewage_box": {
+                "name": "重置污水箱寿命"
+            },
+            "reset_lifespan_side_brush": {
+                "name": "重置边刷寿命"
+            },
+            "reset_lifespan_station_filter": {
+                "name": "重置基站滤网寿命"
+            },
+            "reset_lifespan_strainer": {
+                "name": "重置过滤网寿命"
+            },
+            "reset_lifespan_trimmer_brush": {
+                "name": "重置割草边缘刷寿命"
+            },
+            "reset_lifespan_unit_care": {
+                "name": "重置整机保养寿命"
+            },
+            "reset_lifespan_uv_sanitizer": {
+                "name": "重置 UV 杀菌模块寿命"
+            },
+            "reset_lifespan_water_sink": {
+                "name": "重置水槽寿命"
+            },
+            "reset_lifespan_weed_rope": {
+                "name": "重置割草绳寿命"
+            },
+            "station_action_clean_base": {
+                "name": "清洗基站"
+            },
+            "station_action_dry_mop": {
+                "name": "烘干拖布"
+            },
+            "station_action_empty_dustbin": {
+                "name": "集尘"
+            },
+            "station_action_wash_mop": {
+                "name": "清洗拖布"
+            }
+        },
+        "event": {
+            "last_job": {
+                "name": "上次任务",
+                "state_attributes": {
+                    "event_type": {
+                        "state": {
+                            "finished": "已完成",
+                            "finished_with_warnings": "已完成（有警告）",
+                            "manually_stopped": "已手动停止"
+                        }
+                    }
+                }
+            }
+        },
+        "image": {
+            "map": {
+                "name": "地图"
+            }
+        },
+        "number": {
+            "clean_count": {
+                "name": "清扫次数"
+            },
+            "cut_direction": {
+                "name": "割草方向"
+            },
+            "mop_wash_interval": {
+                "name": "拖布清洗间隔"
+            },
+            "volume": {
+                "name": "音量"
+            },
+            "water_amount": {
+                "name": "水量档位"
+            }
+        },
+        "select": {
+            "active_map": {
+                "name": "当前地图"
+            },
+            "auto_empty": {
+                "name": "自动集尘频率",
+                "state": {
+                    "auto": "自动",
+                    "min_10": "10 分钟",
+                    "min_15": "15 分钟",
+                    "min_25": "25 分钟",
+                    "smart": "智能"
+                }
+            },
+            "efficiency_mode": {
+                "name": "效率模式",
+                "state": {
+                    "energy_efficient_mode": "节能",
+                    "standard_mode": "标准"
+                }
+            },
+            "water_amount": {
+                "name": "水量档位",
+                "state": {
+                    "high": "高",
+                    "low": "低",
+                    "medium": "中",
+                    "ultrahigh": "超高"
+                }
+            },
+            "work_mode": {
+                "name": "工作模式",
+                "state": {
+                    "mop": "拖地",
+                    "mop_after_vacuum": "先扫后拖",
+                    "vacuum": "扫地",
+                    "vacuum_and_mop": "扫拖同时"
+                }
+            }
+        },
+        "sensor": {
+            "error": {
+                "name": "错误",
+                "state_attributes": {
+                    "description": {
+                        "name": "描述"
+                    }
+                }
+            },
+            "lifespan_air_freshener": {
+                "name": "空气清新剂寿命"
+            },
+            "lifespan_blade": {
+                "name": "刀片寿命"
+            },
+            "lifespan_brush": {
+                "name": "主刷寿命"
+            },
+            "lifespan_cleaning_solution": {
+                "name": "清洁液寿命"
+            },
+            "lifespan_dust_bag": {
+                "name": "尘袋寿命"
+            },
+            "lifespan_dust_bucket": {
+                "name": "尘桶寿命"
+            },
+            "lifespan_dust_case_heap": {
+                "name": "尘盒滤网寿命"
+            },
+            "lifespan_dust_container_filter": {
+                "name": "集尘容器滤网寿命"
+            },
+            "lifespan_filter": {
+                "name": "滤网寿命"
+            },
+            "lifespan_hand_filter": {
+                "name": "手持滤网寿命"
+            },
+            "lifespan_heavy_duty_cleaning_solution": {
+                "name": "强力清洁液寿命"
+            },
+            "lifespan_lens_brush": {
+                "name": "镜头刷寿命"
+            },
+            "lifespan_main_brush": {
+                "name": "主刷寿命"
+            },
+            "lifespan_mop_washing_tray": {
+                "name": "洗拖布盘寿命"
+            },
+            "lifespan_round_mop": {
+                "name": "圆盘拖布寿命"
+            },
+            "lifespan_sewage_box": {
+                "name": "污水箱寿命"
+            },
+            "lifespan_side_brush": {
+                "name": "边刷寿命"
+            },
+            "lifespan_station_filter": {
+                "name": "基站滤网寿命"
+            },
+            "lifespan_strainer": {
+                "name": "过滤网寿命"
+            },
+            "lifespan_trimmer_brush": {
+                "name": "割草边缘刷寿命"
+            },
+            "lifespan_unit_care": {
+                "name": "整机保养寿命"
+            },
+            "lifespan_uv_sanitizer": {
+                "name": "UV 杀菌模块寿命"
+            },
+            "lifespan_water_sink": {
+                "name": "水槽寿命"
+            },
+            "lifespan_weed_rope": {
+                "name": "割草绳寿命"
+            },
+            "network_ip": {
+                "name": "IP 地址"
+            },
+            "network_rssi": {
+                "name": "Wi-Fi 信号强度"
+            },
+            "network_ssid": {
+                "name": "Wi-Fi 名称"
+            },
+            "station_state": {
+                "name": "基站状态",
+                "state": {
+                    "drying_mop": "正在烘干拖布",
+                    "emptying_dustbin": "正在集尘",
+                    "idle": "空闲",
+                    "washing_mop": "正在清洗拖布"
+                }
+            },
+            "stats_area": {
+                "name": "清扫面积"
+            },
+            "stats_area_mower": {
+                "name": "割草面积"
+            },
+            "stats_time": {
+                "name": "清扫时长"
+            },
+            "stats_time_mower": {
+                "name": "割草时长"
+            },
+            "total_stats_area": {
+                "name": "累计清扫面积"
+            },
+            "total_stats_area_mower": {
+                "name": "累计割草面积"
+            },
+            "total_stats_cleanings": {
+                "name": "累计清扫次数"
+            },
+            "total_stats_cleanings_mower": {
+                "name": "累计割草次数"
+            },
+            "total_stats_time": {
+                "name": "累计清扫时长"
+            },
+            "total_stats_time_mower": {
+                "name": "累计割草时长"
+            }
+        },
+        "switch": {
+            "advanced_mode": {
+                "name": "高级模式"
+            },
+            "auto_empty": {
+                "name": "自动集尘"
+            },
+            "border_spin": {
+                "name": "沿边旋转"
+            },
+            "border_switch": {
+                "name": "沿边清扫"
+            },
+            "carpet_auto_fan_boost": {
+                "name": "地毯自动增压"
+            },
+            "child_lock": {
+                "name": "童锁"
+            },
+            "clean_preference": {
+                "name": "清扫偏好"
+            },
+            "continuous_cleaning": {
+                "name": "断点续扫"
+            },
+            "cross_map_border_warning": {
+                "name": "跨地图边界提醒"
+            },
+            "move_up_warning": {
+                "name": "搬动提醒"
+            },
+            "safe_protect": {
+                "name": "安全防护"
+            },
+            "true_detect": {
+                "name": "TrueDetect 避障"
+            }
+        },
+        "vacuum": {
+            "vacuum": {
+                "state_attributes": {
+                    "fan_speed": {
+                        "state": {
+                            "max": "最大",
+                            "max_plus": "最大+",
+                            "normal": "标准",
+                            "quiet": "安静"
+                        }
+                    },
+                    "rooms": {
+                        "name": "房间"
+                    }
+                }
+            }
         }
-      }
-    }
-  },
-  "exceptions": {
-    "device_verification_required": {
-      "message": "Device verification required"
     },
-    "invalid_auth": {
-      "message": "Invalid credentials"
-    },
-    "setup_error": {
-      "message": "Error during setup"
-    },
-    "vacuum_raw_get_positions_not_supported": {
-      "message": "Retrieving the positions of the chargers and the device itself is not supported"
-    },
-    "vacuum_send_command_not_supported": {
-      "message": "The {command} command is not supported by {name}"
-    },
-    "vacuum_send_command_params_dict": {
-      "message": "Params must be a dictionary and not a list"
-    },
-    "vacuum_send_command_params_required": {
-      "message": "Params are required for the command: {command}"
-    }
-  },
-  "selector": {
-    "profile": {
-      "options": {
-        "auto": "自动（取当前库中最新的可用档位）",
-        "x9_pro_omni": "DEEBOT X9 PRO OMNI（最接近 X11 Pro）",
-        "t90_pro_omni": "DEEBOT T90 PRO OMNI",
-        "x8_pro_omni": "DEEBOT X8 PRO OMNI",
-        "x8_omni": "DEEBOT X8 OMNI",
-        "x5_pro_omni": "DEEBOT X5 PRO OMNI",
-        "x2_omni": "DEEBOT X2 OMNI（较老，能力项少）"
-      }
-    }
-  },
-  "services": {
-    "raw_get_positions": {
-      "description": "Retrieves a raw response containing the positions of the chargers and the device itself.",
-      "name": "Get raw positions"
-    }
-  },
-  "options": {
-    "step": {
-      "init": {
-        "title": "机型支持",
-        "description": "`deebot-client` 不认识的机型，会借用一份能力表来工作。\n\n**能力档位** —— 借用哪个已支持机型的能力。`auto` 取当前安装的库中最新的可用档位。\n\n**自动接管未知机型** —— 关闭后，不认识的机型就直接不支持，不再借用。如果你有非扫地机的设备（例如 GOAT 割草机），请关闭。",
-        "data": {
-          "profile": "能力档位",
-          "adopt_unknown": "自动接管未知机型"
+    "exceptions": {
+        "device_verification_required": {
+            "message": "需要完成设备验证"
+        },
+        "invalid_auth": {
+            "message": "账号或密码无效"
+        },
+        "setup_error": {
+            "message": "初始化时出错"
+        },
+        "vacuum_raw_get_positions_not_supported": {
+            "message": "不支持获取充电座与设备自身的位置"
+        },
+        "vacuum_send_command_not_supported": {
+            "message": "{name} 不支持 {command} 指令"
+        },
+        "vacuum_send_command_params_dict": {
+            "message": "参数必须是字典，不能是列表"
+        },
+        "vacuum_send_command_params_required": {
+            "message": "指令 {command} 需要提供参数"
         }
-      }
-    }
-  },
-  "issues": {
-    "model_adopted": {
-      "title": "机型 {device_class} 正在借用其他机型的能力",
-      "description": "`deebot-client` 没有 `{device_class}` 的能力表，本集成借用了档位 `{profile}` 的定义。\n\n实体能出来，但借用档位没有的功能会缺失，借用档位有而本机没有的功能可能被拒绝执行。\n\n如果发现缺项或异常，可在 `{file}` 里把它指向更接近的机型，或在集成选项里改档位。等 `deebot-client` 官方支持这个机型后，本条会自动消失。"
     },
-    "model_refused": {
-      "title": "机型 {device_class} 暂不支持",
-      "description": "这台设备被有意跳过了：{detail}\n\n如果它确实是扫地机，请在 `{file}` 里加一行 `\"{device_class}\": \"auto\"` 后重载，或在集成选项里打开自动接管。"
+    "issues": {
+        "class_map_invalid": {
+            "description": "以下条目被忽略了：\n\n{detail}",
+            "title": "{file} 里有无法识别的配置"
+        },
+        "model_adopted": {
+            "description": "`deebot-client` 没有 `{device_class}` 的能力表，本集成借用了档位 `{profile}` 的定义。\n\n实体能出来，但借用档位没有的功能会缺失，借用档位有而本机没有的功能可能被拒绝执行。\n\n如果发现缺项或异常，可在 `{file}` 里把它指向更接近的机型，或在集成选项里改档位。等 `deebot-client` 官方支持这个机型后，本条会自动消失。",
+            "title": "机型 {device_class} 正在借用其他机型的能力"
+        },
+        "model_refused": {
+            "description": "这台设备被有意跳过了：{detail}\n\n如果它确实是扫地机，请在 `{file}` 里加一行 `\"{device_class}\": \"auto\"` 后重载，或在集成选项里打开自动接管。",
+            "title": "机型 {device_class} 暂不支持"
+        }
     },
-    "class_map_invalid": {
-      "title": "{file} 里有无法识别的配置",
-      "description": "以下条目被忽略了：\n\n{detail}"
+    "options": {
+        "step": {
+            "init": {
+                "data": {
+                    "adopt_unknown": "自动接管未知机型",
+                    "profile": "能力档位"
+                },
+                "description": "`deebot-client` 不认识的机型，会借用一份能力表来工作。\n\n**能力档位** —— 借用哪个已支持机型的能力。`auto` 取当前安装的库中最新的可用档位。\n\n**自动接管未知机型** —— 关闭后，不认识的机型就直接不支持，不再借用。如果你有非扫地机的设备（例如 GOAT 割草机），请关闭。",
+                "title": "机型支持"
+            }
+        }
+    },
+    "selector": {
+        "profile": {
+            "options": {
+                "auto": "自动（取当前安装库中最新的可用档位）",
+                "t90_pro_omni": "DEEBOT T90 PRO OMNI",
+                "x2_omni": "DEEBOT X2 OMNI",
+                "x5_pro_omni": "DEEBOT X5 PRO OMNI",
+                "x8_omni": "DEEBOT X8 OMNI",
+                "x8_pro_omni": "DEEBOT X8 PRO OMNI",
+                "x9_pro_omni": "DEEBOT X9 PRO OMNI"
+            }
+        }
+    },
+    "services": {
+        "check_classes": {
+            "description": "按 deebot-client 的规则解析已配置的机型代码，逐个报告是否有可借用的档位以及是哪一个。Home Assistant 升级后设备突然消失时可用。",
+            "fields": {
+                "device_class": {
+                    "description": "可选。只检查这一个机型，不填则检查全部已配置机型。",
+                    "name": "机型代码"
+                }
+            },
+            "name": "检查机型映射"
+        },
+        "pin_class": {
+            "description": "把一个机型代码写入 deebot_classes.json 并重载集成，使该机型立刻按指定档位的能力表工作。",
+            "fields": {
+                "device_class": {
+                    "description": "日志中“not supported”那一行里的 class，例如 a6hvwf。",
+                    "name": "机型代码"
+                },
+                "profile": {
+                    "description": "借用哪个已支持机型的能力。auto 取当前安装的 deebot-client 中最新的可用档位。",
+                    "name": "能力档位"
+                }
+            },
+            "name": "固定机型档位"
+        },
+        "raw_get_positions": {
+            "description": "获取包含充电座与设备自身位置的原始响应。",
+            "name": "获取原始位置"
+        },
+        "scan_unknown_classes": {
+            "description": "读取 homeassistant.log，找出“not supported”告警，返回设备名称及其机型代码。不会改动任何配置。",
+            "fields": {},
+            "name": "扫描不支持的机型"
+        },
+        "unpin_class": {
+            "description": "从 deebot_classes.json 中删除一个机型代码并重载。该机型会回落到选项里设定的档位；若关闭了自动接管，则不再被支持。",
+            "fields": {
+                "device_class": {
+                    "description": "要移除的 class，例如 a6hvwf。",
+                    "name": "机型代码"
+                }
+            },
+            "name": "取消固定机型档位"
+        }
     }
-  }
 }
