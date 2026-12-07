@@ -25,7 +25,6 @@ from .class_map import load_class_map
 from .const import (
     CLASS_MAP_FILE,
     CONF_ADOPT_UNKNOWN,
-    CONF_OVERRIDE_REST_URL,
     CONF_PROFILE,
     DOMAIN,
     PROFILE_AUTO,
@@ -202,8 +201,7 @@ async def async_migrate_entry(hass: HomeAssistant, entry: EcovacsConfigEntry) ->
     """Migrate an old entry."""
     if entry.version == 1 and entry.minor_version < 2:
         # Persist the client device ID, which was generated on every start before
-        rest_url = entry.data.get(CONF_OVERRIDE_REST_URL)
-        device_id = get_client_device_id(hass, rest_url is not None, entry.data)
+        device_id = get_client_device_id(hass, False, entry.data)
         hass.config_entries.async_update_entry(
             entry,
             data=entry.data | {CONF_DEVICE_ID: device_id},

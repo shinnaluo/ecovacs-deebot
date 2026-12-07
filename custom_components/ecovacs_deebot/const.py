@@ -1,7 +1,5 @@
 """Ecovacs constants."""
 
-from enum import StrEnum
-
 from deebot_client.commands import StationAction
 from deebot_client.events import LifeSpan
 
@@ -9,10 +7,7 @@ DOMAIN = "ecovacs_deebot"
 
 CONF_ACCOUNT_CREDENTIALS = "account_credentials"
 CONF_CONTINENT = "continent"
-CONF_OVERRIDE_REST_URL = "override_rest_url"
-CONF_OVERRIDE_MQTT_URL = "override_mqtt_url"
 CONF_VERIFICATION_CODE = "verification_code"
-CONF_VERIFY_MQTT_CERTIFICATE = "verify_mqtt_certificate"
 
 #: File that maps a device class to the donor profile it borrows.
 CLASS_MAP_FILE = "deebot_classes.json"
@@ -60,10 +55,3 @@ LEGACY_SUPPORTED_LIFESPANS = (
     "side_brush",
     "filter",
 )
-
-
-class InstanceMode(StrEnum):
-    """Instance mode."""
-
-    CLOUD = "cloud"
-    SELF_HOSTED = "self_hosted"

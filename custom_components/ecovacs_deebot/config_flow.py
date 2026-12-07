@@ -4,13 +4,10 @@ from collections.abc import Mapping
 from dataclasses import asdict
 from functools import partial
 import logging
-import ssl
 from typing import Any, override
-from urllib.parse import urlparse
 
 from aiohttp import ClientError
 from deebot_client.authentication import Authenticator, create_rest_config
-from deebot_client.const import UNDEFINED, UndefinedType
 from deebot_client.exceptions import (
     DeviceVerificationRequiredError,
     InvalidAuthenticationError,
@@ -32,46 +29,25 @@ from homeassistant.config_entries import (
 from homeassistant.const import (
     CONF_COUNTRY,
     CONF_DEVICE_ID,
-    CONF_MODE,
     CONF_PASSWORD,
     CONF_USERNAME,
 )
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers import aiohttp_client, selector
 from homeassistant.helpers.typing import VolDictType
-from homeassistant.util.ssl import get_default_no_verify_context
 
 from .const import (
     CONF_ACCOUNT_CREDENTIALS,
     CONF_ADOPT_UNKNOWN,
-    CONF_OVERRIDE_MQTT_URL,
-    CONF_OVERRIDE_REST_URL,
     CONF_PROFILE,
     CONF_VERIFICATION_CODE,
-    CONF_VERIFY_MQTT_CERTIFICATE,
     DOMAIN,
     PROFILE_AUTO,
-    InstanceMode,
 )
 from .profiles import PROFILES
 from .util import get_client_device_id
 
 _LOGGER = logging.getLogger(__name__)
-
-
-def _validate_url(
-    value: str,
-    field_name: str,
-    schema_list: set[str],
-) -> dict[str, str]:
-    """Validate an URL and return error dictionary."""
-    if urlparse(value).scheme not in schema_list:
-        return {field_name: f"invalid_url_schema_{field_name}"}
-    try:
-        probatio.Schema(probatio.Url())(value)
-    except probatio.Invalid:
-        return {field_name: "invalid_url"}
-    return {}
 
 
 async def _validate_input(
@@ -82,18 +58,6 @@ async def _validate_input(
 ) -> dict[str, str]:
     """Validate user input."""
     errors: dict[str, str] = {}
-
-    if rest_url := user_input.get(CONF_OVERRIDE_REST_URL):
-        errors.update(
-            _validate_url(rest_url, CONF_OVERRIDE_REST_URL, {"http", "https"})
-        )
-    if mqtt_url := user_input.get(CONF_OVERRIDE_MQTT_URL):
-        errors.update(
-            _validate_url(mqtt_url, CONF_OVERRIDE_MQTT_URL, {"mqtt", "mqtts"})
-        )
-
-    if errors:
-        return errors
 
     try:
         await authenticator.authenticate()
@@ -124,29 +88,22 @@ async def _validate_mqtt(
     """Validate the MQTT connection."""
     errors: dict[str, str] = {}
     country = user_input[CONF_COUNTRY]
-    mqtt_url = user_input.get(CONF_OVERRIDE_MQTT_URL)
-    ssl_context: UndefinedType | ssl.SSLContext = UNDEFINED
-    if not user_input.get(CONF_VERIFY_MQTT_CERTIFICATE, True) and mqtt_url:
-        ssl_context = get_default_no_verify_context()
 
     mqtt_config = await hass.async_add_executor_job(
         partial(
             create_mqtt_config,
             device_id=device_id,
             country=country,
-            override_mqtt_url=mqtt_url,
-            ssl_context=ssl_context,
         )
     )
 
     client = MqttClient(mqtt_config, authenticator)
-    cannot_connect_field = CONF_OVERRIDE_MQTT_URL if mqtt_url else "base"
 
     try:
         await client.verify_config()
     except MqttError:
         _LOGGER.debug("Cannot connect", exc_info=True)
-        errors[cannot_connect_field] = "cannot_connect"
+        errors["base"] = "cannot_connect"
     except InvalidAuthenticationError:
         errors["base"] = "invalid_auth"
     except Exception:
@@ -168,7 +125,6 @@ class EcovacsConfigFlow(ConfigFlow, domain=DOMAIN):
         """Return the options flow."""
         return EcovacsOptionsFlow()
 
-    _mode: InstanceMode = InstanceMode.CLOUD
     _input: dict[str, Any]
     _authenticator: Authenticator | None = None
     _device_id: str
@@ -177,14 +133,12 @@ class EcovacsConfigFlow(ConfigFlow, domain=DOMAIN):
         """Set the input and create its authenticator."""
         await self._async_teardown_authenticator()
         self._input = user_input
-        self_hosted = CONF_OVERRIDE_REST_URL in user_input
-        self._device_id = get_client_device_id(self.hass, self_hosted, user_input)
+        self._device_id = get_client_device_id(self.hass, False, user_input)
         self._authenticator = Authenticator(
             create_rest_config(
                 aiohttp_client.async_get_clientsession(self.hass),
                 device_id=self._device_id,
                 alpha_2_country=user_input[CONF_COUNTRY],
-                override_rest_url=user_input.get(CONF_OVERRIDE_REST_URL),
             ),
             user_input[CONF_USERNAME],
             md5(user_input[CONF_PASSWORD]),
@@ -242,29 +196,13 @@ class EcovacsConfigFlow(ConfigFlow, domain=DOMAIN):
     async def async_step_user(
         self, user_input: dict[str, Any] | None = None
     ) -> ConfigFlowResult:
-        """Handle the initial step."""
-        self._input = {}
-        if user_input:
-            self._mode = user_input[CONF_MODE]
-            return await self.async_step_auth()
+        """Handle the initial step.
 
-        return self.async_show_form(
-            step_id="user",
-            data_schema=probatio.Schema(
-                {
-                    probatio.Required(
-                        CONF_MODE, default=InstanceMode.CLOUD
-                    ): selector.SelectSelector(
-                        selector.SelectSelectorConfig(
-                            options=list(InstanceMode),
-                            translation_key="installation_mode",
-                            mode=selector.SelectSelectorMode.DROPDOWN,
-                        )
-                    )
-                }
-            ),
-            last_step=False,
-        )
+        The integration talked to self-hosted instances as well until 2.1.0.
+        That mode is gone: the account always goes to the Ecovacs cloud.
+        """
+        self._input = {}
+        return await self.async_step_auth()
 
     def _show_auth_form(
         self,
@@ -281,22 +219,6 @@ class EcovacsConfigFlow(ConfigFlow, domain=DOMAIN):
             ),
             probatio.Required(CONF_COUNTRY): selector.CountrySelector(),
         }
-        if self._mode == InstanceMode.SELF_HOSTED:
-            schema.update(
-                {
-                    probatio.Required(CONF_OVERRIDE_REST_URL): selector.TextSelector(
-                        selector.TextSelectorConfig(type=selector.TextSelectorType.URL)
-                    ),
-                    probatio.Required(CONF_OVERRIDE_MQTT_URL): selector.TextSelector(
-                        selector.TextSelectorConfig(type=selector.TextSelectorType.URL)
-                    ),
-                }
-            )
-            if errors:
-                schema[
-                    probatio.Optional(CONF_VERIFY_MQTT_CERTIFICATE, default=True)
-                ] = bool
-
         if not user_input:
             user_input = {
                 CONF_COUNTRY: self.hass.config.country,

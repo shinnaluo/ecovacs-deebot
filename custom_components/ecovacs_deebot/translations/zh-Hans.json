@@ -6,9 +6,6 @@
     "error": {
       "cannot_connect": "Failed to connect",
       "invalid_auth": "Invalid authentication",
-      "invalid_url": "URL 无效",
-      "invalid_url_schema_override_mqtt_url": "Invalid MQTT URL scheme.\nThe URL should start with `mqtt://` or `mqtts://`.",
-      "invalid_url_schema_override_rest_url": "Invalid REST URL scheme.\nThe URL should start with `http://` or `https://`.",
       "invalid_verification_code": "验证码无效或已过期。",
       "unknown": "Unexpected error"
     },
@@ -16,15 +13,8 @@
       "auth": {
         "data": {
           "country": "Country",
-          "override_mqtt_url": "MQTT 地址",
-          "override_rest_url": "REST 地址",
           "password": "Password",
-          "username": "Username",
-          "verify_mqtt_certificate": "校验 MQTT SSL 证书"
-        },
-        "data_description": {
-          "override_mqtt_url": "Enter the MQTT URL of your self-hosted instance including the scheme (mqtt/mqtts).",
-          "override_rest_url": "Enter the REST URL of your self-hosted instance including the scheme (http/https)."
+          "username": "Username"
         }
       },
       "device_verification": {
@@ -38,14 +28,6 @@
           "password": "Password"
         },
         "description": "Enter the Ecovacs password for {username} to reconnect the integration."
-      },
-      "user": {
-        "data": {
-          "mode": "模式"
-        },
-        "data_description": {
-          "mode": "选择连接科沃斯云的方式。不确定就选 **云**（走官方服务器）。"
-        }
       }
     }
   },
@@ -427,12 +409,6 @@
     }
   },
   "selector": {
-    "installation_mode": {
-      "options": {
-        "cloud": "Cloud",
-        "self_hosted": "Self-hosted"
-      }
-    },
     "profile": {
       "options": {
         "auto": "自动（取当前库中最新的可用档位）",

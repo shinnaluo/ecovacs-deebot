@@ -7,11 +7,9 @@ from collections.abc import Callable
 from dataclasses import asdict
 from functools import partial
 import logging
-import ssl
 
 from deebot_client.api_client import ApiClient
 from deebot_client.authentication import Authenticator, create_rest_config
-from deebot_client.const import UNDEFINED, UndefinedType
 from deebot_client.device import Device
 from deebot_client.events import FirmwareEvent, NetworkInfoEvent
 from deebot_client.exceptions import (
@@ -36,15 +34,8 @@ from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import ConfigEntryAuthFailed, ConfigEntryNotReady
 from homeassistant.helpers import aiohttp_client
 from homeassistant.helpers import device_registry as dr
-from homeassistant.util.ssl import get_default_no_verify_context
 
-from .const import (
-    CONF_ACCOUNT_CREDENTIALS,
-    CONF_OVERRIDE_MQTT_URL,
-    CONF_OVERRIDE_REST_URL,
-    CONF_VERIFY_MQTT_CERTIFICATE,
-    DOMAIN,
-)
+from .const import CONF_ACCOUNT_CREDENTIALS, DOMAIN
 from .device_support import ModelSupport, adopt
 
 _LOGGER = logging.getLogger(__name__)
@@ -69,7 +60,6 @@ class EcovacsController:
         self._devices: list[Device] = []
         self._legacy_devices: list[VacBot] = []
         self._unsubscribe_device_events: list[Callable[[], None]] = []
-        rest_url = config.get(CONF_OVERRIDE_REST_URL)
         self._device_id = config[CONF_DEVICE_ID]
         self._country = config[CONF_COUNTRY]
         self._continent = get_continent(self._country)
@@ -79,7 +69,6 @@ class EcovacsController:
                 aiohttp_client.async_get_clientsession(self._hass),
                 device_id=self._device_id,
                 alpha_2_country=self._country,
-                override_rest_url=rest_url,
             ),
             config[CONF_USERNAME],
             md5(config[CONF_PASSWORD]),
@@ -98,17 +87,10 @@ class EcovacsController:
         )
         self._api_client = ApiClient(self._authenticator)
 
-        mqtt_url = config.get(CONF_OVERRIDE_MQTT_URL)
-        ssl_context: UndefinedType | ssl.SSLContext = UNDEFINED
-        if not config.get(CONF_VERIFY_MQTT_CERTIFICATE, True) and mqtt_url:
-            ssl_context = get_default_no_verify_context()
-
         self._mqtt_config_fn = partial(
             create_mqtt_config,
             device_id=self._device_id,
             country=self._country,
-            override_mqtt_url=mqtt_url,
-            ssl_context=ssl_context,
         )
         self._mqtt_client: MqttClient | None = None
 

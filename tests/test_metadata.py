@@ -151,3 +151,31 @@ def test_profile_selector_lists_every_profile_the_code_ships(component):
     assert shipped <= options, f"selector misses {sorted(shipped - options)}"
     assert const.PROFILE_AUTO in options
     assert options - shipped == {const.PROFILE_AUTO}
+
+
+def test_self_hosted_mode_is_gone():
+    """2.1.0 dropped self-hosted instances: cloud only, no leftover surface."""
+    const = (COMPONENT / "const.py").read_text(encoding="utf-8")
+    flow = (COMPONENT / "config_flow.py").read_text(encoding="utf-8")
+    controller = (COMPONENT / "controller.py").read_text(encoding="utf-8")
+
+    for source, name in (
+        (const, "const.py"),
+        (flow, "config_flow.py"),
+        (controller, "controller.py"),
+    ):
+        assert "InstanceMode" not in source, f"{name} still mentions InstanceMode"
+        assert "CONF_OVERRIDE_REST_URL" not in source, (
+            f"{name} still reads the REST override"
+        )
+        assert "CONF_OVERRIDE_MQTT_URL" not in source, (
+            f"{name} still reads the MQTT override"
+        )
+        assert "override_rest_url" not in source, (
+            f"{name} still passes the REST override"
+        )
+
+    for language, data in {"strings.json": STRINGS, **TRANSLATIONS}.items():
+        assert "installation_mode" not in data.get("selector", {}), language
+        assert "self_hosted" not in json.dumps(data), language
+        assert "override_mqtt_url" not in json.dumps(data), language
