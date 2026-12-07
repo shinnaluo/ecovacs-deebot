@@ -109,6 +109,68 @@ class DeebotModelSupportConfigFlow(ConfigFlow, domain=DOMAIN):
     def async_get_options_flow(config_entry: ConfigEntry) -> OptionsFlowWithReload:
         return DeebotModelSupportOptionsFlow()
 
+    async def async_step_reconfigure(
+        self, user_input: dict[str, str] | None = None
+    ) -> ConfigFlowResult:
+        """Change class or profile without deleting the entry."""
+        entry = self._get_reconfigure_entry()
+        device_class = (
+            entry.options.get(CONF_DEVICE_CLASS)
+            or entry.data.get(CONF_DEVICE_CLASS)
+            or DEFAULT_DEVICE_CLASS
+        )
+        profile = (
+            entry.options.get(CONF_PROFILE)
+            or entry.data.get(CONF_PROFILE)
+            or PROFILE_AUTO
+        )
+        errors: dict[str, str] = {}
+
+        if user_input is not None:
+            device_class = str(user_input.get(CONF_DEVICE_CLASS, "")).strip().lower()
+            profile = user_input.get(CONF_PROFILE, PROFILE_AUTO)
+
+            if not DEVICE_CLASS_PATTERN.match(device_class):
+                errors["base"] = "invalid_device_class"
+            else:
+                for other in self._async_current_entries():
+                    if (
+                        other.entry_id != entry.entry_id
+                        and other.unique_id == device_class
+                    ):
+                        return self.async_abort(reason="already_configured")
+                errors = await _async_validate_profile(self.hass, profile)
+
+            if not errors:
+                resolved = await self.hass.async_add_executor_job(
+                    resolve_profile, profile
+                )
+                return self.async_update_reload_and_abort(
+                    entry,
+                    unique_id=device_class,
+                    title=f"{device_class} → {resolved.model}",
+                    data={CONF_DEVICE_CLASS: device_class, CONF_PROFILE: profile},
+                    options={
+                        CONF_PROFILE: profile,
+                        CONF_AUTO_UNKNOWN: entry.options.get(CONF_AUTO_UNKNOWN, False),
+                    },
+                    reason="reconfigure_successful",
+                )
+
+        return self.async_show_form(
+            step_id="reconfigure",
+            data_schema=vol.Schema(
+                {
+                    vol.Required(CONF_DEVICE_CLASS, default=device_class): (
+                        selector.TextSelector()
+                    ),
+                    vol.Required(CONF_PROFILE, default=profile): _profile_selector(),
+                }
+            ),
+            errors=errors,
+            description_placeholders={"example": DEFAULT_DEVICE_CLASS},
+        )
+
 
 class DeebotModelSupportOptionsFlow(OptionsFlowWithReload):
     """Change the profile / catch-all of an existing device class."""

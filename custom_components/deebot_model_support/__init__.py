@@ -18,6 +18,7 @@ import logging
 from homeassistant.config_entries import ConfigEntry, ConfigEntryState
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import ConfigEntryNotReady
+from homeassistant.helpers import issue_registry as ir
 from homeassistant.helpers.typing import ConfigType
 
 from . import finder
@@ -28,6 +29,7 @@ from .const import (
     CONF_DEVICE_CLASS,
     CONF_PROFILE,
     DEFAULT_DEVICE_CLASS,
+    DOCUMENTATION_URL,
     DOMAIN,
     ECOVACS_DOMAIN,
     PROFILE_AUTO,
@@ -85,12 +87,19 @@ async def _async_register_class_map(hass: HomeAssistant, class_map: ClassMap) ->
             )
 
 
-async def _async_apply_catch_all(hass: HomeAssistant, class_map: ClassMap) -> None:
+async def _async_apply_catch_all(
+    hass: HomeAssistant,
+    class_map: ClassMap,
+    *,
+    skip_entry_id: str | None = None,
+) -> None:
     """Enable or disable the unknown-class finder according to configuration."""
     default_profile = class_map.default
     enabled = default_profile is not None
 
     for entry in hass.config_entries.async_entries(DOMAIN):
+        if entry.entry_id == skip_entry_id:
+            continue
         _device_class, profile, auto_unknown = _entry_settings(entry)
         if auto_unknown:
             enabled = True
@@ -113,6 +122,60 @@ async def _async_apply_catch_all(hass: HomeAssistant, class_map: ClassMap) -> No
         _LOGGER.info(
             "Cleared %s cached 'unsupported' answer(s) so they are retried", purged
         )
+
+
+def _pinned_classes(hass: HomeAssistant, class_map: ClassMap) -> set[str]:
+    """Classes the user has already mapped explicitly."""
+    pinned = set(class_map.classes)
+    for entry in hass.config_entries.async_entries(DOMAIN):
+        device_class, _profile, _auto = _entry_settings(entry)
+        pinned.add(device_class)
+    return pinned
+
+
+async def _async_sync_issues(hass: HomeAssistant, class_map: ClassMap) -> None:
+    """Turn "a class was silently taken over" into a visible repair.
+
+    A repair is the one place users actually look; a warning in the log is not.
+    Everything here is idempotent and self-clearing: as soon as the class is
+    listed in ``deebot_classes.json`` (or in an entry), its repair disappears.
+    """
+    for device_class in finder.intercepted():
+        issue_id = f"unknown_class_{device_class}"
+        if device_class in _pinned_classes(hass, class_map):
+            ir.async_delete_issue(hass, DOMAIN, issue_id)
+            continue
+
+        ir.async_create_issue(
+            hass,
+            DOMAIN,
+            issue_id,
+            is_fixable=False,
+            severity=ir.IssueSeverity.WARNING,
+            translation_key="unknown_class",
+            translation_placeholders={
+                "device_class": device_class,
+                "file": CLASS_MAP_FILE,
+            },
+            learn_more_url=DOCUMENTATION_URL,
+        )
+
+    if class_map.errors:
+        ir.async_create_issue(
+            hass,
+            DOMAIN,
+            "class_map_invalid",
+            is_fixable=False,
+            severity=ir.IssueSeverity.ERROR,
+            translation_key="class_map_invalid",
+            translation_placeholders={
+                "file": CLASS_MAP_FILE,
+                "detail": "\n".join(class_map.errors[:3]),
+            },
+            learn_more_url=DOCUMENTATION_URL,
+        )
+    else:
+        ir.async_delete_issue(hass, DOMAIN, "class_map_invalid")
 
 
 async def _async_reload_ecovacs(hass: HomeAssistant) -> None:
@@ -179,16 +242,19 @@ async def async_setup_entry(
     await _async_register_class_map(hass, class_map)
     await _async_apply_catch_all(hass, class_map)
     await _async_reload_ecovacs(hass)
+    await _async_sync_issues(hass, class_map)
     return True
 
 
 async def async_unload_entry(
     hass: HomeAssistant, entry: DeebotModelSupportConfigEntry
 ) -> bool:
-    """Keep the registration.
+    """Keep the registration, but stop taking over classes if nobody asks for it.
 
-    Unregistering would leave the already created vacuum entities without
-    capabilities until the next Ecovacs reload, and the registry entry is
-    harmless once the library knows the class itself.
+    The entry itself is excluded from the decision: Home Assistant calls unload
+    before removing it, so counting it would leave the catch-all installed
+    forever after the last entry is deleted.
     """
+    class_map = await _async_class_map(hass)
+    await _async_apply_catch_all(hass, class_map, skip_entry_id=entry.entry_id)
     return True

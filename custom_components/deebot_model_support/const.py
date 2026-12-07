@@ -5,6 +5,8 @@ from __future__ import annotations
 DOMAIN = "deebot_model_support"
 NAME = "Ecovacs Deebot"
 
+DOCUMENTATION_URL = "https://github.com/shinnaluo/ecovacs-deebot"
+
 #: Default prefill in the config flow: the model this project started with.
 DEFAULT_DEVICE_CLASS = "a6hvwf"
 

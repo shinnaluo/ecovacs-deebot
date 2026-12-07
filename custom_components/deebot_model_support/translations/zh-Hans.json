@@ -8,6 +8,14 @@
           "device_class": "设备 class",
           "profile": "能力档位"
         }
+      },
+      "reconfigure": {
+        "title": "修改设备 class",
+        "description": "换 class 或换档位，不用删除重建。\n\nclass 形如 `{example}`；保存后条目会重新注册并重载 Ecovacs。",
+        "data": {
+          "device_class": "设备 class",
+          "profile": "能力档位"
+        }
       }
     },
     "error": {
@@ -16,14 +24,15 @@
       "profile_unavailable": "所选档位在当前 deebot-client 版本中不存在，请升级 Home Assistant 或换一个档位。"
     },
     "abort": {
-      "already_configured": "这个设备 class 已经配置过了。"
+      "already_configured": "这个设备 class 已经配置过了。",
+      "reconfigure_successful": "已更新。"
     }
   },
   "options": {
     "step": {
       "init": {
         "title": "调整机型支持",
-        "description": "设备 class：`{device_class}`（要换 class 请删除本条目后重新添加）。\n\n打开「接管未知机型」后，任何 Ecovacs 集成不认识的 class 都会用同一档位兜底，并在日志里列出被接管的 class。",
+        "description": "设备 class：`{device_class}`（要换 class 请用「重新配置」，或删除条目后重建）。\n\n打开「接管未知机型」后，任何 Ecovacs 集成不认识的 class 都会用同一档位兜底，并在日志与「修复」里列出被接管的 class。",
         "data": {
           "profile": "能力档位",
           "auto_unknown": "接管未知机型"
@@ -33,6 +42,16 @@
     "error": {
       "deebot_client_missing": "未找到 deebot-client：请先添加一次官方 Ecovacs 集成。",
       "profile_unavailable": "所选档位在当前 deebot-client 版本中不存在。"
+    }
+  },
+  "issues": {
+    "unknown_class": {
+      "title": "机型 {device_class} 暂不被支持，已被自动接管",
+      "description": "Ecovacs 集成报错的 `{device_class}` 目前借用默认档位的能力定义，实体可能缺项、状态可能不准。\n\n确认这是什么机型后，在 `{file}` 里为它指定档位（或在集成里为它单独加一条配置），这条修复提示会自动消失。\n\n如果它根本不是扫地机，请关闭「接管未知机型」。"
+    },
+    "class_map_invalid": {
+      "title": "{file} 里有无法识别的内容",
+      "description": "以下条目被忽略了：\n\n{detail}\n\n档位只能是 auto 或内置档位名（见文档里的档位表）。"
     }
   },
   "selector": {

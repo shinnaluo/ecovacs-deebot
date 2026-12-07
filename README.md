@@ -4,12 +4,13 @@
 不用改 `site-packages`、不用 fork 官方集成、也不用一个机型发一个包。
 
 > 集成显示名 `Ecovacs Deebot`，domain 仍是 `deebot_model_support`（HA 的 domain 只能是
-> 小写字母/数字/下划线，且一旦发布就不该再改），仓库名 `deebot-model-support`。
-> 更早叫过 `deebot-x11pro`，GitHub 会自动跳转；实体 ID 与历史数据不受影响。
+> 小写字母/数字/下划线，且一旦发布就不该再改），仓库 `shinnaluo/ecovacs-deebot`。
+> 更早叫过 `deebot-x11pro`、`deebot-model-support`，GitHub 会自动跳转；实体 ID 与历史数据不受影响。
 
-- 一个 device class = 一条配置，可以并存多台不同机型；
+- 一个 device class = 一条配置，可以并存多台不同机型，改 class 不用删除重建；
 - 机型与能力的映射是**数据**（UI 或一个 JSON 文件），不是代码；
-- 可选的"接管未知机型"开关，让新买的机器开箱即用，不用先查日志。
+- 可选的"接管未知机型"开关，让新买的机器开箱即用，并在「修复」里把接管结果告诉你；
+- 上游一旦支持你的机型，本集成**自动让位**，不会用自己的近似定义盖掉官方定义。
 
 ## 解决什么
 
@@ -75,7 +76,14 @@ meta path finder（泛用、无需预知 class）。
 让之前"探测过 = 不支持"的机型重新参与解析。
 
 **代价要说清楚**：能力是借来的，所以一台非扫地机的设备（比如割草机）也会拿到扫地机实体。
-因此默认关闭、每次拦截都会打一条 warning 列出 class，方便你之后用前三种方式钉死。
+因此默认关闭；每次拦截除了打一条 warning，还会在「设置 → 系统 → 修复」里生成一条提示，
+写清被接管的 class。你用前三种方式钉死这个 class 之后，提示会自动消失。
+
+### 自动让位：上游支持了就不用管它
+
+注册前先查 `deebot_client.hardware.<class>` 是否已经是真实文件：是则**什么都不改**，
+`diagnostics` 里记为 `"mechanism": "native"`。所以升级 `deebot-client` 之后不必急着卸载，
+本集成会停在原地不生效；确认实体一切正常再删它就行。
 
 ## 原理：三层各管一段
 
@@ -114,20 +122,21 @@ deebot-client  hardware/__init__.py
 
 ## 安装
 
-HACS → ⋮ → **Custom repositories** → 本仓库地址，类型 **Integration** → 安装 → 重启 HA。
+HACS → ⋮ → **Custom repositories** → `https://github.com/shinnaluo/ecovacs-deebot`，类型 **Integration** → 安装 → 重启 HA。
 
 手动：把 `custom_components/deebot_model_support` 放到 `config/custom_components/` 下，重启。
 
 ## 使用
 
 1. 先加官方 **Ecovacs** 集成并登录（这一步会把 `deebot-client` 装进来）。
-2. 添加 **Deebot Model Support**，填 class（默认 `a6hvwf`），档位留 `auto`。
+2. 添加 **Ecovacs Deebot**，填 class（默认 `a6hvwf`），档位留 `auto`。
 3. 集成自动重载 Ecovacs；对应的 vacuum、传感器、地图实体随之上线。
-4. 要换档位/开接管：集成 → 配置 → 选项（保存后自动重载）。换 class 请删除条目重建。
+4. 要换档位/开接管：集成 → 配置 → 选项。**要换 class：集成 → ⋮ → 重新配置**（不删除条目，
+   实体与历史数据都保留），保存后自动重载。
 
-## 诊断
+## 诊断与修复
 
-设置 → 设备与服务 → Deebot Model Support → ⋮ → **下载诊断信息**：
+设置 → 设备与服务 → **Ecovacs Deebot** → ⋮ → **下载诊断信息**：
 
 ```json
 {
@@ -139,8 +148,9 @@ HACS → ⋮ → **Custom repositories** → 本仓库地址，类型 **Integrat
 }
 ```
 
-`registered` 空 ⇒ 没注册成功（多半是 deebot-client 还没装上）；`mechanism` 是 `module-alias`
-⇒ deebot-client 改了私有缓存，建议开 issue；`class_map.errors` 会直接指出 JSON 哪一行写错。
+`registered` 空 ⇒ 没注册成功（多半是 deebot-client 还没装上）；`mechanism` 是 `native`
+⇒ 官方库已支持该 class，本集成没插手；`module-alias` ⇒ deebot-client 改了私有缓存，建议开 issue；
+`class_map.errors` 会直接指出 JSON 哪一行写错。
 
 ## 同类项目与可借鉴点
 
@@ -151,8 +161,10 @@ HACS → ⋮ → **Custom repositories** → 本仓库地址，类型 **Integrat
 | [ha-ecovacs-gen3-patch](https://github.com/keyzerphotos/ha-ecovacs-gen3-patch) | **整包 fork** 核心组件 + `sys.modules` 别名 | 证明别名可行；README 写了何时删自己 | 每次升 HA 重新同步，单机型、无诊断 |
 | [openHAB ecovacs binding](https://next.openhab.org/addons/bindings/ecovacs/) | `custom_device_descs.json`：`deviceClass → deviceClassLink` 纯数据映射 | **`deebot_classes.json` 与档位设计来自这里** | 仅限 openHAB |
 | [DeebotUniverse/bumper](https://github.com/DeebotUniverse/bumper) | 自建中控服务器 | 彻底摆脱云的长期方向 | 部署成本高 |
+| HA 生态惯例（官方集成普遍做法） | Repairs 修复项、`async_step_reconfigure`、`loggers`、`py.typed` | **v1.2 的虚假成功、无法改错、无类型提示都来自这里** | 无 |
 
-吸收的三点：映射用数据不用复制代码；换档位不该改 Python；补丁要能自己消失（上游收录后卸载即可）。
+吸收的五点：映射用数据不用复制代码；换档位/换 class 不该改 Python 或重建条目；出问题要出现在
+「修复」而不是日志里；补丁要能自己消失（`native_module_exists`）；上游收录后卸载即可，数据全留。
 
 ## 回归上游
 
@@ -204,5 +216,11 @@ Registration is done in `deebot_client.hardware._DEVICES` (checked before the fi
 system), with a `sys.modules` alias fallback if a future release renames the caches.
 No files are copied into `site-packages`, no fork of the core `ecovacs` component.
 
-Install via HACS as a custom **Integration** repository, add Ecovacs first, then add
-this integration. Remove it once upstream ships your class.
+Once the installed `deebot-client` ships the class itself, registration is skipped
+(`"mechanism": "native"`) so the official definition is never overwritten. The class
+is then also changeable via **Reconfigure**, and an intercepted class shows up as a
+repair instead of only a log line.
+
+Install via HACS as a custom **Integration** repository
+(`https://github.com/shinnaluo/ecovacs-deebot`), add Ecovacs first, then add this
+integration. Remove it once upstream ships your class.

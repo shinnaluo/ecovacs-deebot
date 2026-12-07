@@ -60,10 +60,20 @@ class ProfileError(RuntimeError):
 
 @dataclass(frozen=True, slots=True)
 class Registration:
-    """Outcome of a successful registration."""
+    """Outcome of a successful registration.
+
+    ``mechanism`` is one of:
+
+    ``registry``
+        written into ``_DEVICES`` (the normal path);
+    ``module-alias``
+        the private cache was renamed, ``sys.modules`` was aliased instead;
+    ``native``
+        the installed deebot-client already ships this class, nothing was done.
+    """
 
     device_class: str
-    profile: Profile
+    profile: Profile | None
     mechanism: str
 
 
@@ -219,6 +229,26 @@ def _alias_module(device_class: str, module: ModuleType) -> bool:
     return True
 
 
+def native_module_exists(device_class: str) -> bool:
+    """Whether the installed library already ships a module for this class.
+
+    Checked before anything is written: once upstream adds e.g. ``a6hvwf``,
+    this component must step aside instead of silently replacing the real
+    capability definition with a borrowed one.
+    """
+    hardware = _hardware_module()
+
+    package_path = getattr(hardware, "__path__", None)
+    if package_path is None:
+        return False
+
+    fullname = f"{HARDWARE_PACKAGE}.{device_class}"
+    try:
+        return PathFinder.find_spec(fullname, package_path) is not None
+    except (ImportError, ValueError, AttributeError):
+        return False
+
+
 def register(
     device_class: str = DEFAULT_DEVICE_CLASS,
     profile: str | None = PROFILE_AUTO,
@@ -227,6 +257,21 @@ def register(
 
     Blocking, call it from an executor.
     """
+    if native_module_exists(device_class):
+        registration = Registration(
+            device_class=device_class,
+            profile=None,
+            mechanism="native",
+        )
+        _REGISTERED[device_class] = registration
+        _LOGGER.info(
+            "Device class %s is already supported by deebot-client %s - "
+            "leaving the official definition untouched",
+            device_class,
+            client_version(),
+        )
+        return registration
+
     chosen = resolve_profile(profile)
     info, module = _load_donor(chosen)
 

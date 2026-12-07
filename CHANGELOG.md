@@ -1,5 +1,27 @@
 # Changelog
 
+## 1.2.0
+
+**新增**
+
+- **自动让位**：注册前检查 `deebot_client.hardware.<class>` 是否已是真实模块。上游一旦支持该机型，
+  本集成不再写入 `_DEVICES`，改为记录 `mechanism="native"`，官方定义不会被近似档位覆盖。
+- **重新配置**：条目 → ⋮ → 重新配置，可直接改 device class 与档位，不必删除重建；保存后按新
+  unique_id 重载，实体与历史数据保留。已存在的同名 class 会被拦下。
+- **修复提示（Repairs）**：被接管的未知 class 会生成一条 warning 级修复项（含 class 名与处理建议）；
+  `deebot_classes.json` 写错时生成 error 级修复项并列出被忽略的条目。把 class 钉死后提示自动消失。
+- manifest 声明 `loggers: ["deebot_client"]`，组件目录加 `py.typed`。
+
+**修复**
+
+- 删除最后一条配置后，`接管未知机型` 的 finder 仍留在进程里（要重启才失效）。
+  现在卸载条目时会排除自身重算开关，删完即恢复原样。
+- 诊断信息里 `registered.*.profile` 可能为空（`native` 机制），不再抛 `AttributeError`。
+
+**变更**
+
+- 仓库更名为 `ecovacs-deebot`（旧地址 301 跳转），manifest 的 documentation / issue_tracker 同步更新。
+
 ## 1.1.2
 
 **变更**

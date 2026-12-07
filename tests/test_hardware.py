@@ -94,6 +94,23 @@ def test_clear_negative_cache(fake_client):
     assert not library._NOT_FOUND
 
 
+def test_native_module_is_never_overridden(fake_client):
+    """Once upstream ships a class, the official definition must be kept."""
+    hardware = _hardware_module()
+    library = _library()
+
+    assert hardware.native_module_exists("ilt3k8") is True
+    assert hardware.native_module_exists("a6hvwf") is False
+
+    # A missing profile would normally raise; a native module must short-circuit.
+    registration = hardware.register("ilt3k8", "x2_omni")
+
+    assert registration.mechanism == "native"
+    assert registration.profile is None
+    assert "ilt3k8" not in library._DEVICES
+    assert _resolve("ilt3k8").capabilities["module"] == "ilt3k8"
+
+
 def test_missing_library_raises_actionable_error(component):
     for key in [key for key in sys.modules if key.startswith("deebot_client")]:
         del sys.modules[key]

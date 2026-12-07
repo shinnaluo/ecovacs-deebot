@@ -8,6 +8,14 @@
           "device_class": "Device class",
           "profile": "Capability profile"
         }
+      },
+      "reconfigure": {
+        "title": "Change device class",
+        "description": "Switch class or profile without deleting the entry.\n\nClasses look like `{example}`; saving re-registers the class and reloads Ecovacs.",
+        "data": {
+          "device_class": "Device class",
+          "profile": "Capability profile"
+        }
       }
     },
     "error": {
@@ -16,14 +24,15 @@
       "profile_unavailable": "The selected profile does not exist in the installed deebot-client version."
     },
     "abort": {
-      "already_configured": "This device class is already configured."
+      "already_configured": "This device class is already configured.",
+      "reconfigure_successful": "Updated."
     }
   },
   "options": {
     "step": {
       "init": {
         "title": "Adjust model support",
-        "description": "Device class: `{device_class}` (remove and re-add the entry to change it).\n\nWith \"Take over unknown models\" enabled, every class Ecovacs does not know falls back to the same profile, and each intercepted class is logged.",
+        "description": "Device class: `{device_class}` (use \"Reconfigure\" to change it, or remove and re-add).\n\nWith \"Take over unknown models\" enabled, every class Ecovacs does not know falls back to the same profile, and each intercepted class is reported in the log and as a repair.",
         "data": {
           "profile": "Capability profile",
           "auto_unknown": "Take over unknown models"
@@ -33,6 +42,16 @@
     "error": {
       "deebot_client_missing": "deebot-client not found. Add the official Ecovacs integration once.",
       "profile_unavailable": "The selected profile does not exist in the installed deebot-client version."
+    }
+  },
+  "issues": {
+    "unknown_class": {
+      "title": "Model {device_class} is not supported yet and was taken over",
+      "description": "The class `{device_class}` that Ecovacs reported as unsupported is currently borrowing the default profile. Entities may be missing and states may be wrong.\n\nOnce you know the model, give it a profile in `{file}` (or add a dedicated entry in the integration) and this repair disappears.\n\nIf it is not a vacuum at all, turn \"Take over unknown models\" off."
+    },
+    "class_map_invalid": {
+      "title": "{file} contains entries that could not be used",
+      "description": "These entries were ignored:\n\n{detail}\n\nA profile must be auto or one of the built-in profile keys (see the table in the README)."
     }
   },
   "selector": {

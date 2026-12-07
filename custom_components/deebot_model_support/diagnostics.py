@@ -33,9 +33,11 @@ async def async_get_config_entry_diagnostics(
         ],
         "registered": {
             device_class: {
-                "profile": registration.profile.key,
-                "model": registration.profile.model,
-                "donor_module": registration.profile.module,
+                "profile": registration.profile.key if registration.profile else None,
+                "model": registration.profile.model if registration.profile else None,
+                "donor_module": (
+                    registration.profile.module if registration.profile else None
+                ),
                 "mechanism": registration.mechanism,
             }
             for device_class, registration in registered().items()
