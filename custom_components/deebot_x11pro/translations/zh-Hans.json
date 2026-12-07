@@ -1,0 +1,48 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Deebot 机型支持",
+        "description": "把设备 class `{device_class}` 注册进 deebot-client，并让官方 Ecovacs 集成重新加载。\n\n请先添加 **Ecovacs** 集成（只需登录，不需要额外设备配置）。",
+        "data": {
+          "profile": "能力档位"
+        }
+      }
+    },
+    "error": {
+      "deebot_client_missing": "未找到 deebot-client：请先添加一次官方 Ecovacs 集成，再回来添加本集成。",
+      "profile_unavailable": "所选档位在当前 deebot-client 版本中不存在，请升级 Home Assistant 或换一个档位。"
+    },
+    "abort": {
+      "already_configured": "已经配置过了。"
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Deebot 机型支持选项",
+        "description": "切换设备 class `{device_class}` 使用的能力档位。保存后会重新注册并重载 Ecovacs。",
+        "data": {
+          "profile": "能力档位"
+        }
+      }
+    },
+    "error": {
+      "deebot_client_missing": "未找到 deebot-client：请先添加一次官方 Ecovacs 集成。",
+      "profile_unavailable": "所选档位在当前 deebot-client 版本中不存在。"
+    }
+  },
+  "selector": {
+    "profile": {
+      "options": {
+        "auto": "自动（推荐：取最新的可用档位）",
+        "x9_pro_omni": "DEEBOT X9 PRO OMNI（最接近，能力最全）",
+        "t90_pro_omni": "DEEBOT T90 PRO OMNI（同为新一代 Omni）",
+        "x8_pro_omni": "DEEBOT X8 PRO OMNI",
+        "x8_omni": "DEEBOT X8 OMNI",
+        "x5_pro_omni": "DEEBOT X5 PRO OMNI",
+        "x2_omni": "DEEBOT X2 OMNI（较老，耗材项较少）"
+      }
+    }
+  }
+}

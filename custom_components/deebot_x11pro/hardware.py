@@ -1,0 +1,230 @@
+"""Register an unsupported device class inside ``deebot-client``.
+
+How the library resolves a class (deebot-client 18.x,
+``deebot_client/hardware/__init__.py``)::
+
+    _DEVICES: dict[str, StaticDeviceInfo] = {}
+    _NOT_FOUND: set[str] = set()
+
+    async def get_static_device_info(class_):
+        if device := _DEVICES.get(class_):
+            return device
+        if class_ in _NOT_FOUND:
+            return None
+        module = importlib.import_module(f"{__package__}.{class_}")
+        device = module.get_device_info()
+        _DEVICES[class_] = device
+        return device
+
+The cache is consulted *before* the file system, so writing a process-local
+entry is enough to make an unknown class work. That is deliberately chosen over
+the two common alternatives:
+
+* copying ``a6hvwf.py`` into ``site-packages`` - lost on every container
+  restart / Home Assistant upgrade, needs a writable install directory, and
+  silently mixes our file with the upstream package;
+* forking the whole ``ecovacs`` core component - every Home Assistant release
+  has to be re-synced by hand.
+
+If a future deebot-client renames the private caches, we fall back to aliasing
+the module object in ``sys.modules`` (what the community patches do), so the
+integration degrades instead of breaking.
+"""
+
+from __future__ import annotations
+
+import importlib
+import importlib.util
+import logging
+import sys
+from dataclasses import dataclass
+from types import ModuleType
+from typing import Any
+
+from .const import DEFAULT_DEVICE_CLASS, PROFILE_AUTO
+from .profiles import PROFILE_ORDER, PROFILES, Profile
+
+_LOGGER = logging.getLogger(__name__)
+
+HARDWARE_PACKAGE = "deebot_client.hardware"
+CLIENT_PACKAGE = "deebot_client"
+
+
+class DeebotClientMissing(RuntimeError):
+    """``deebot-client`` is not installed (set up Ecovacs first)."""
+
+
+class ProfileError(RuntimeError):
+    """No usable donor profile for the installed deebot-client."""
+
+
+@dataclass(frozen=True, slots=True)
+class Registration:
+    """Outcome of a successful registration."""
+
+    device_class: str
+    profile: Profile
+    mechanism: str
+
+
+_REGISTERED: dict[str, Registration] = {}
+
+
+def _hardware_module() -> ModuleType:
+    """Import ``deebot_client.hardware`` or fail with an actionable message."""
+    try:
+        return importlib.import_module(HARDWARE_PACKAGE)
+    except ModuleNotFoundError as err:  # pragma: no cover - depends on install
+        raise DeebotClientMissing(
+            "deebot-client is not installed. Add the official Ecovacs "
+            "integration once, then reload this integration."
+        ) from err
+
+
+def client_version() -> str | None:
+    """Return the installed deebot-client version, if any."""
+    try:
+        from importlib.metadata import version
+
+        return version("deebot-client")
+    except Exception:  # noqa: BLE001 - diagnostics must never raise
+        return None
+
+
+def profile_available(profile: Profile) -> bool:
+    """Check whether the donor module ships with the installed library.
+
+    Raises :class:`DeebotClientMissing` when the library itself is absent.
+    """
+    _hardware_module()
+
+    try:
+        spec = importlib.util.find_spec(f"{HARDWARE_PACKAGE}.{profile.module}")
+    except (ImportError, ValueError, AttributeError):
+        return False
+    return spec is not None
+
+
+def available_profiles() -> list[Profile]:
+    """Return installed donor profiles, most preferred first."""
+    try:
+        return [
+            PROFILES[key] for key in PROFILE_ORDER if profile_available(PROFILES[key])
+        ]
+    except DeebotClientMissing:
+        return []
+
+
+def resolve_profile(preferred: str | None) -> Profile:
+    """Return the profile to use, honouring an explicit choice."""
+    if preferred and preferred != PROFILE_AUTO:
+        profile = PROFILES.get(preferred)
+        if profile is None:
+            raise ProfileError(f"Unknown profile: {preferred}")
+        if not profile_available(profile):
+            raise ProfileError(
+                f"Profile {preferred} needs deebot-client module "
+                f"{profile.module}, which this version does not ship."
+            )
+        return profile
+
+    for key in PROFILE_ORDER:
+        profile = PROFILES[key]
+        if profile_available(profile):
+            return profile
+
+    raise ProfileError(
+        "None of the known donor modules is present in the installed "
+        "deebot-client. Update deebot-client / Home Assistant."
+    )
+
+
+def _load_donor(profile: Profile) -> tuple[Any, ModuleType]:
+    """Import the donor module and build its ``StaticDeviceInfo``."""
+    module = importlib.import_module(f"{HARDWARE_PACKAGE}.{profile.module}")
+    factory = getattr(module, "get_device_info", None)
+    if factory is None:
+        raise ProfileError(
+            f"Module {profile.module} has no get_device_info() - "
+            "deebot-client layout changed."
+        )
+    return factory(), module
+
+
+def _register_in_cache(device_class: str, info: Any) -> bool:
+    """Insert the device info into the library's in-memory caches."""
+    hardware = _hardware_module()
+
+    devices = getattr(hardware, "_DEVICES", None)
+    if not isinstance(devices, dict):
+        return False
+
+    devices[device_class] = info
+
+    not_found = getattr(hardware, "_NOT_FOUND", None)
+    if isinstance(not_found, set):
+        # The class was very likely probed before we loaded, and the negative
+        # result is cached. Without this discard the robot stays invisible.
+        not_found.discard(device_class)
+
+    importlib.invalidate_caches()
+    return True
+
+
+def _alias_module(device_class: str, module: ModuleType) -> bool:
+    """Fallback: expose the donor module under the missing class name."""
+    hardware = _hardware_module()
+
+    not_found = getattr(hardware, "_NOT_FOUND", None)
+    if isinstance(not_found, set):
+        not_found.discard(device_class)
+
+    sys.modules.setdefault(f"{HARDWARE_PACKAGE}.{device_class}", module)
+    importlib.invalidate_caches()
+    return True
+
+
+def register(
+    device_class: str = DEFAULT_DEVICE_CLASS,
+    profile: str | None = PROFILE_AUTO,
+) -> Registration:
+    """Make ``device_class`` resolvable by deebot-client.
+
+    Blocking, call it from an executor.
+    """
+    chosen = resolve_profile(profile)
+    info, module = _load_donor(chosen)
+
+    mechanism = "registry"
+    if not _register_in_cache(device_class, info):
+        _LOGGER.warning(
+            "deebot-client %s has no _DEVICES cache; falling back to module alias",
+            client_version(),
+        )
+        _alias_module(device_class, module)
+        mechanism = "module-alias"
+
+    registration = Registration(
+        device_class=device_class,
+        profile=chosen,
+        mechanism=mechanism,
+    )
+    _REGISTERED[device_class] = registration
+    _LOGGER.info(
+        "Device class %s now uses %s (%s, %s)",
+        device_class,
+        chosen.model,
+        chosen.module,
+        mechanism,
+    )
+    return registration
+
+
+def is_registered(device_class: str = DEFAULT_DEVICE_CLASS) -> bool:
+    """Whether we registered the class in this process."""
+    return device_class in _REGISTERED
+
+
+def registered() -> dict[str, Registration]:
+    """Copy of the registrations made by this integration."""
+    return dict(_REGISTERED)
