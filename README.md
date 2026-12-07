@@ -97,6 +97,14 @@ data:
 它会把这条写进 `deebot_classes.json`（保留你原有的注释键与其他条目，原子写入，
 文件是坏的 JSON 时拒绝覆盖），然后注册、重载本集成并重载 Ecovacs，一步到位。
 
+**放手也只用一步**：`deebot_model_support.unpin_class`（参数 `device_class`）会从 JSON 里删掉这条，
+撤销运行时注册并重载，设备随即恢复"未支持"状态。如果这个 class 还挂在某条配置条目上，
+服务会拒绝并提示先删条目，避免出现"文件删了但行为没变"的错觉。
+
+**一次全收**：`deebot_model_support.adopt_detected`（参数 `profile`，默认 `auto`）
+扫描日志里所有不支持的 class，逐个钉死；已经钉过的、官方库已自带的会跳过并在返回体里说明原因。
+换新机、或者一次接了好几台陌生机型时，这一条就够了。
+
 ### 全自动：接管未知机型
 
 在集成的「配置 → 选项」里打开。打开后安装一个 meta path finder：任何

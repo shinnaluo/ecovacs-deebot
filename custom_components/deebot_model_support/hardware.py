@@ -305,6 +305,42 @@ def is_registered(device_class: str = DEFAULT_DEVICE_CLASS) -> bool:
     return device_class in _REGISTERED
 
 
+def unregister(device_class: str) -> bool:
+    """Undo our registration for one class; returns whether anything changed.
+
+    The class goes back into the negative cache instead of being deleted
+    outright, so the library keeps answering "unsupported" - which is exactly
+    the state a user expects after unpinning a class.
+    """
+    registration = _REGISTERED.pop(device_class, None)
+    if registration is None:
+        return False
+
+    if registration.mechanism == "native":
+        # Upstream owns this class; touching the caches would hide it.
+        _LOGGER.info("Device class %s stays with deebot-client", device_class)
+        return True
+
+    hardware = _hardware_module()
+
+    devices = getattr(hardware, "_DEVICES", None)
+    if isinstance(devices, dict):
+        devices.pop(device_class, None)
+
+    not_found = getattr(hardware, "_NOT_FOUND", None)
+    if isinstance(not_found, set):
+        not_found.add(device_class)
+
+    for module_name in (f"{HARDWARE_PACKAGE}.{device_class}",):
+        sys.modules.pop(module_name, None)
+
+    importlib.invalidate_caches()
+    _LOGGER.info(
+        "Device class %s is no longer registered by this integration", device_class
+    )
+    return True
+
+
 def seam_status() -> dict[str, Any]:
     """What the installed library still exposes, for diagnostics.
 

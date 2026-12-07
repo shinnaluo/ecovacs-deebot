@@ -1,5 +1,21 @@
 # Changelog
 
+## 1.3.1
+
+**新增**
+
+- **`unpin_class` 服务**：从 `deebot_classes.json` 删掉一条、撤销运行时注册（把 class 放回负缓存）、
+  重载 Ecovacs，设备立刻回到"未支持"状态。class 还挂在配置条目上时直接拒绝，并提示先删条目。
+- **`adopt_detected` 服务**：一条调用把日志里所有不支持的 class 全部钉死（参数 `profile`，默认 `auto`），
+  已在 JSON 里或官方库自带的会跳过，并在返回体里列出 `pinned` / `skipped` 及原因。
+- `hardware.unregister()`：从 `_DEVICES` 撤条目、写回 `_NOT_FOUND`、清 `sys.modules` 别名；
+  对 `mechanism="native"` 的 class 只解除登记，绝不动官方缓存。
+
+**内部**
+
+- `fake_client` 夹具在每个用例前后清空 `_REGISTERED`，修掉注册状态跨用例泄漏（否则 `unregister` 的
+  幂等语义会被上一个用例污染）。用例 42 → 49。
+
 ## 1.3.0
 
 **新增**

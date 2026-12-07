@@ -28,6 +28,42 @@ pin_class:
             - x5_pro_omni
             - x2_omni
 
+unpin_class:
+  name: Unpin device class
+  description: >-
+    Remove one class from deebot_classes.json and drop the borrowed capabilities
+    again. The robot stops being set up until a config entry or the file lists it
+    once more.
+  fields:
+    device_class:
+      name: Device class
+      description: Class id to remove, e.g. a6hvwf.
+      required: true
+      example: a6hvwf
+      selector:
+        text:
+
+adopt_detected:
+  name: Adopt detected classes
+  description: >-
+    Scan homeassistant.log and pin every unsupported class it finds, skipping
+    classes that are already pinned or that deebot-client supports natively.
+  fields:
+    profile:
+      name: Capability profile
+      description: Profile applied to every adopted class.
+      default: auto
+      selector:
+        select:
+          options:
+            - auto
+            - x9_pro_omni
+            - t90_pro_omni
+            - x8_pro_omni
+            - x8_omni
+            - x5_pro_omni
+            - x2_omni
+
 scan_unknown_classes:
   name: Scan for unsupported classes
   description: >-

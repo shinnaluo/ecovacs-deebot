@@ -109,8 +109,13 @@ def fake_client(tmp_path, monkeypatch, component):
     monkeypatch.syspath_prepend(str(root))
     importlib.invalidate_caches()
 
+    # Registrations are process state; start every test from a clean slate.
+    hardware = sys.modules[f"{PACKAGE}.hardware"]
+    hardware._REGISTERED.clear()
+
     yield importlib.import_module("deebot_client.hardware")
 
+    hardware._REGISTERED.clear()
     finder = sys.modules.get(f"{PACKAGE}.finder")
     if finder is not None:
         finder.uninstall()

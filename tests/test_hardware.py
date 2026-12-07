@@ -111,6 +111,47 @@ def test_native_module_is_never_overridden(fake_client):
     assert _resolve("ilt3k8").capabilities["module"] == "ilt3k8"
 
 
+def test_unregister_restores_unsupported_state(fake_client):
+    """Unpinning must bring back the library's own answer, not a stale donor."""
+    hardware = _hardware_module()
+    library = _library()
+
+    hardware.register("a6hvwf", "x9_pro_omni")
+    assert _resolve("a6hvwf") is not None
+
+    assert hardware.unregister("a6hvwf") is True
+
+    assert "a6hvwf" not in library._DEVICES
+    assert "a6hvwf" in library._NOT_FOUND
+    assert "a6hvwf" not in hardware.registered()
+    assert _resolve("a6hvwf") is None
+
+
+def test_unregister_unknown_class_is_a_noop(fake_client):
+    assert _hardware_module().unregister("ab12cd") is False
+
+
+def test_unregister_keeps_native_class(fake_client):
+    """A class upstream owns must survive unpinning - we never wrote it."""
+    hardware = _hardware_module()
+    library = _library()
+
+    hardware.register("ilt3k8", "x2_omni")  # mechanism="native"
+    assert hardware.unregister("ilt3k8") is True
+
+    assert "ilt3k8" not in library._NOT_FOUND
+    assert _resolve("ilt3k8").capabilities["module"] == "ilt3k8"
+
+
+def test_seam_status_reports_caches(fake_client):
+    status = _hardware_module().seam_status()
+
+    assert status["installed"] is True
+    assert status["devices_cache"] is True
+    assert status["negative_cache"] is True
+    assert status["resolver"] is True
+
+
 def test_missing_library_raises_actionable_error(component):
     for key in [key for key in sys.modules if key.startswith("deebot_client")]:
         del sys.modules[key]

@@ -112,3 +112,33 @@ def test_set_class_refuses_broken_file(tmp_path, component):
         raise AssertionError("broken JSON must not be overwritten")
 
     assert path.read_text(encoding="utf-8") == "{broken"
+
+
+def test_remove_class_keeps_other_entries(tmp_path, component):
+    path = tmp_path / "deebot_classes.json"
+    path.write_text(
+        '{"_comment": "mine", "default": "auto", "a6hvwf": "auto", "ab12cd": "auto"}',
+        encoding="utf-8",
+    )
+
+    parsed = _class_map().remove_class(str(path), "a6hvwf")
+
+    raw = path.read_text(encoding="utf-8")
+    assert "_comment" in raw and "ab12cd" in raw
+    assert parsed.classes == {"ab12cd": "auto"}
+    assert parsed.default == "auto"
+
+
+def test_remove_missing_class_is_not_an_error(tmp_path, component):
+    path = tmp_path / "deebot_classes.json"
+    path.write_text('{"ab12cd": "auto"}', encoding="utf-8")
+
+    parsed = _class_map().remove_class(str(path), "a6hvwf")
+
+    assert parsed.classes == {"ab12cd": "auto"}
+
+
+def test_remove_class_without_file(tmp_path, component):
+    parsed = _class_map().remove_class(str(tmp_path / "absent.json"), "a6hvwf")
+
+    assert parsed.classes == {} and parsed.errors == ()
