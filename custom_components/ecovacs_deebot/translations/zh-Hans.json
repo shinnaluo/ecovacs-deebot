@@ -423,7 +423,20 @@
             "title": "机型 {device_class} 正在借用其他机型的能力"
         },
         "model_refused": {
-            "description": "这台设备被有意跳过了：{detail}\n\n如果它确实是扫地机，请在 `{file}` 里加一行 `\"{device_class}\": \"auto\"` 后重载，或在集成选项里打开自动接管。",
+            "fix_flow": {
+                "error": {
+                    "cannot_write": "`{file}` 写不进去。请手动修好这个文件后重试。"
+                },
+                "step": {
+                    "init": {
+                        "data": {
+                            "profile": "能力档位"
+                        },
+                        "description": "这台设备被有意跳过了：{detail}\n\n如果它确实是扫地机，这里会往 `{file}` 写一行 `\"{device_class}\": \"auto\"` 并立刻重载，不用重启。选一个能力最接近的机型。",
+                        "title": "按扫地机接管 {device_class}"
+                    }
+                }
+            },
             "title": "机型 {device_class} 暂不支持"
         },
         "official_conflict": {

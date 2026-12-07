@@ -47,6 +47,28 @@ jobs:
       - run: ruff check .
       - run: ruff format --check .
 
+  # The job that would have caught 2.0.1 (ImportError inside core) and 2.3.0
+  # (abort translation shape): it imports the integration into a real Home
+  # Assistant instead of the stubs tests/ runs on.
+  integration:
+    name: Integration (real HA)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          # deebot-client 18.x itself needs 3.14, so the core it runs in does too.
+          python-version: "3.14"
+      - run: python -m pip install --upgrade pip
+      - run: python -m pip install -r requirements_test.txt
+      # pytest-asyncio has to be in auto mode for the core fixtures to work.
+      - run: >-
+          python -m pytest tests_ha -p no:cacheprovider -q
+          -o asyncio_mode=auto
+          -o asyncio_default_fixture_loop_scope=function
+        env:
+          PYTHONPATH: .
+
   port:
     name: Core port
     runs-on: ubuntu-latest

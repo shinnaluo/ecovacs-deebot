@@ -1,0 +1,11 @@
+# Dependencies for the "Integration (real HA)" job.
+#
+# The unit tests in tests/ run on stubs and need nothing but pytest. These exist
+# because the stubs are also why two releases shipped an import error that only
+# showed up inside Home Assistant: the layer they replace is the layer that broke.
+pytest-homeassistant-custom-component
+
+# The integration's own runtime requirements, so the import test runs against the
+# same library the user gets.
+deebot-client>=18.7.0,<19
+py-sucks>=0.9.11

@@ -25,6 +25,7 @@ from .class_map import load_class_map
 from .const import (
     CLASS_MAP_FILE,
     CONF_ADOPT_UNKNOWN,
+    CONF_DEVICE_CLASS,
     CONF_PROFILE,
     DOMAIN,
     PROFILE_AUTO,
@@ -32,6 +33,7 @@ from .const import (
 from .controller import EcovacsConfigEntry, EcovacsController
 from .device_support import ModelSupport
 from .official import OFFICIAL_DOMAIN, conflicting_accounts
+from .repairs import async_create_fix_flow as async_create_fix_flow
 from .services import async_setup_services
 from .support_services import async_setup_support_services
 from .util import get_client_device_id
@@ -120,18 +122,21 @@ async def async_sync_issues(hass: HomeAssistant) -> None:
     for device_class, reasons in refused.items():
         if device_class in adopted:
             continue
+        detail = "; ".join(dict.fromkeys(reasons))
         ir.async_create_issue(
             hass,
             DOMAIN,
             f"model_refused_{device_class}",
-            is_fixable=False,
+            is_fixable=True,
             severity=ir.IssueSeverity.WARNING,
             translation_key="model_refused",
             translation_placeholders={
                 "device_class": device_class,
-                "detail": "; ".join(dict.fromkeys(reasons)),
+                "detail": detail,
                 "file": CLASS_MAP_FILE,
             },
+            # The fix flow shows the reason: a fixable issue has no card body.
+            data={CONF_DEVICE_CLASS: device_class, "detail": detail},
         )
 
     if invalid:

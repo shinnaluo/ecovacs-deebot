@@ -1,5 +1,31 @@
 # Changelog
 
+## 2.4.0
+
+**修复项能点了：被跳过的机型一键接管**
+
+- 「机型 xxx 暂不支持」这条修复项以前只能看，现在带「修复」按钮：选一个能力档位，
+  它把 `"<class>": "<档位>"` 写进 `deebot_classes.json` 并立刻重载本域的所有条目，
+  不用改文件、不用重启。写的就是服务写的那个文件，不是第二套机制。
+- 写不进去（`OSError` / `ValueError`）时表单里报错、原文件保持不动 —— 用户的文件优先，
+  解析不了就绝不用空表覆盖它。
+- 可修复的修复项在 Home Assistant 里**没有正文**（`description` 与 `fix_flow` 同属一个
+  互斥组，Hassfest 会拦）。所以「为什么跳过」的原因改到弹窗正文里显示，通过修复项
+  `data` 传给流程。
+
+**CI 里跑真的 Home Assistant**
+
+- 新增 `tests_ha/`：用 `pytest-homeassistant-custom-component` 装上真的核心，
+  把 `custom_components/ecovacs_deebot` 当自定义集成加载，8 个用例覆盖平台模块导入、
+  manifest 加载、认证表单、凭据建条目、同账号中止、不同账号放行、停用条目不冲突、
+  修复流写文件与写不进去两种情况。
+- `validate.yml` 加 `Integration (real HA)` job，Python 3.14（`deebot-client` 18.x 的硬要求），
+  `pytest-asyncio` 用 `-o asyncio_mode=auto` 打开 —— 否则核心的异步 fixture 不会被接管。
+- 这条 job 是为了堵一类具体的事故：单测用 stub，全绿，装进 Home Assistant 就 ImportError
+  （2.0.0 的 `Undefined`）。
+
+**测试**：45 → 60（`tests/`）+ 8（`tests_ha/`）。
+
 ## 2.3.1
 
 **修复**

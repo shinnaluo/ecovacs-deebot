@@ -37,8 +37,12 @@ custom_components/ecovacs_deebot/
   class_map.py        ← 新增：deebot_classes.json 的读写
   discovery.py        ← 新增：从日志里捞不认识的 class
   official.py         ← 新增：判断内置 ecovacs 集成是否占了同一账号（只读）
+  repairs.py          ← 新增：修复卡的流程（一键接管被跳过的机型）
   sensor.py           ← 改：`Undefined` 哨兵的版本兼容导入
   <其余 13 个文件>    ← 与上游逐字节一致
+
+tests/                单元测试：deebot-client 用 stub 顶替，不需要真的 Home Assistant
+tests_ha/             集成测试：跑在真的 Home Assistant 上，CI 里单独一个 job
 ```
 
 “与上游逐字节一致”不是口号：`scripts/sync_core.py --check` 会在 CI 里逐文件比对 sha256，
@@ -92,3 +96,12 @@ python scripts/sync_core.py --fetch --tag 2026.13.0 --write  # 刷新快照后�
 每周一的 `Upstream watch` 工作流跑 `--fetch`，有变化就开 issue（同一 tag 不重复开）。
 移植顺序建议：先 `--write` 刷新快照，`git diff` 看上游动了什么，把改动合并进我们改过的那 9 个文件，
 最后 `pytest -q && ruff check . && python scripts/sync_core.py --check`。
+
+## CI 里为什么要跑真的 Home Assistant
+
+`tests/` 里的用例把 `deebot_client` 换成 stub，跑得快，但只证明“我的逻辑自洽”，
+不证明“装进 Home Assistant 能起来”。2.0.0 就是这么翻的车：`Undefined` 导入失败，
+单测全绿、装上直接炸。所以 `tests_ha/` 用 `pytest-homeassistant-custom-component`
+装上真的核心，把 `custom_components/` 当自定义集成加载，覆盖平台模块导入、
+manifest、认证表单、同账号中止、修复流写文件。`validate.yml` 里它是独立 job，
+Python 版本必须 ≥ 3.14 —— `deebot-client` 18.x 自己就这么要求。

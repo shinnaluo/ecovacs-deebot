@@ -423,7 +423,20 @@
             "title": "Model {device_class} runs on borrowed capabilities"
         },
         "model_refused": {
-            "description": "This robot was left unsupported on purpose: {detail}\n\nIf it really is a vacuum, add `\"{device_class}\": \"auto\"` to `{file}` and reload, or turn on adoption in the integration options.",
+            "fix_flow": {
+                "error": {
+                    "cannot_write": "`{file}` could not be written. Repair the file by hand and try again."
+                },
+                "step": {
+                    "init": {
+                        "data": {
+                            "profile": "Capability profile"
+                        },
+                        "description": "This robot was skipped on purpose: {detail}\n\nIf it really is one, this writes a line like `\"{device_class}\": \"auto\"` into `{file}` and reloads right away, no restart. Pick the model whose capabilities fit best.",
+                        "title": "Adopt {device_class} as a vacuum"
+                    }
+                }
+            },
             "title": "Model {device_class} is not supported yet"
         },
         "official_conflict": {

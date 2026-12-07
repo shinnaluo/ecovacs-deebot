@@ -39,8 +39,18 @@ def _flatten(data, prefix: str = "") -> set[str]:
 
 
 def _string_for(key: str) -> str:
+    """All user-visible text of one issue: card text plus any fix flow steps.
+
+    A fixable issue must not carry a top level ``description`` (Hassfest puts it
+    in the same exclusion group as ``fix_flow``), so the text lives in the flow.
+    """
     issue = STRINGS["issues"][key]
-    return f"{issue['title']}\n{issue['description']}"
+    text = issue["title"]
+    if "description" in issue:
+        text += "\n" + issue["description"]
+    for step in issue.get("fix_flow", {}).get("step", {}).values():
+        text += "\n" + step.get("title", "") + "\n" + step.get("description", "")
+    return text
 
 
 def test_every_translation_mirrors_strings():
@@ -201,6 +211,45 @@ def test_chinese_dialogs_are_translated():
             if not CJK.search(value):
                 untranslated.append(f"{block}.{path} = {value}")
     assert not untranslated, "still English: " + ", ".join(untranslated)
+
+
+def _fixable_issue_keys() -> set[str]:
+    """Translation keys of repairs created with ``is_fixable=True``."""
+    keys = set()
+    for path in COMPONENT.glob("*.py"):
+        tree = ast.parse(path.read_text(encoding="utf-8"))
+        for node in ast.walk(tree):
+            if not isinstance(node, ast.Call):
+                continue
+            name = getattr(node.func, "attr", getattr(node.func, "id", ""))
+            if name != "async_create_issue":
+                continue
+            kwargs = {kw.arg: kw.value for kw in node.keywords}
+            fixable = kwargs.get("is_fixable")
+            if not (isinstance(fixable, ast.Constant) and fixable.value is True):
+                continue
+            key = kwargs.get("translation_key")
+            if isinstance(key, ast.Constant):
+                keys.add(key.value)
+    return keys
+
+
+def test_fixable_repairs_ship_a_fix_flow():
+    """A fixable card without a flow is a button that fails when pressed."""
+    keys = _fixable_issue_keys()
+    assert "model_refused" in keys, "the refused-model repair should be fixable"
+
+    for language, data in {"strings.json": STRINGS, **TRANSLATIONS}.items():
+        for key in keys:
+            issue = data["issues"][key]
+            assert "fix_flow" in issue, f"{language}: issues.{key} has no fix_flow"
+            step = issue["fix_flow"]["step"]["init"]
+            assert step.get("title"), f"{language}: issues.{key} fix step has no title"
+            assert "profile" in step["data"], f"{language}: the field lost its label"
+
+    # The hook Home Assistant looks up by name must be importable from __init__.
+    init = (COMPONENT / "__init__.py").read_text(encoding="utf-8")
+    assert "from .repairs import async_create_fix_flow as async_create_fix_flow" in init
 
 
 def test_abort_and_error_values_are_plain_strings():
