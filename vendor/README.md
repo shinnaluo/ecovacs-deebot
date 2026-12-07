@@ -17,3 +17,10 @@ python scripts/sync_vendor.py --check         # what CI runs
 overlay file is missing from the tree, or if the lock does not match. When
 upstream renames something our overlay touches, `git diff vendor/` after a sync
 shows exactly what changed and what to re-apply.
+
+This tree is a **reference snapshot**: the integration does not import it and
+HACS does not ship it. It exists so patches can be written against real upstream
+code, and so `scripts/upstream_diff.py` can report what a new tag changed in the
+files we consume. It cannot replace the installed library at runtime - the
+`deebot_client.rs` module is a compiled pyo3 extension and this sdist ships no
+binaries; see `docs/FORK.md`.

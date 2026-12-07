@@ -196,16 +196,19 @@ HACS → ⋮ → **Custom repositories** → `https://github.com/shinnaluo/ecova
 
 ## 维护方式：上游为基础
 
-仓库里已经带一份上游 `deebot_client` 的源码副本（`vendor/`，18.8.0，GPL-3.0，165 个文件），
-我们自己的改动放在 `overlay/`，由 `scripts/sync_vendor.py` 合并成最终代码：
+仓库里带一份上游 `deebot_client` 源码快照（`vendor/`，18.8.0，GPL-3.0，165 个文件），
+我们的改动放在 `overlay/`，由 `scripts/sync_vendor.py` 生成并校验：
 
 ```bash
+python scripts/upstream_diff.py              # 上游动了什么，我们要不要跟
 python scripts/sync_vendor.py --tag 18.9.0   # 跟上游：下载 + 套 overlay + 重写锁
 python scripts/sync_vendor.py --check        # CI 跑的就是这个
 ```
 
-`vendor/` 是生成物，手改会被 CI 的 `Vendor` job 拦下。当前运行时仍在用 PyPI 的 `deebot-client`
-（v1.x 的过渡形态），这份 vendored 副本是接管协议层的地基，路线与代价见 [docs/FORK.md](docs/FORK.md)。
+`vendor/` 是**参照系**，不参与运行、不随集成分发：运行时的机型注入仍写进官方库的注册表缓存。
+为什么不直接接管整份库？上游 `deebot_client.rs` 是 pyo3 编译模块（地图渲染 60 KB Rust、
+`crypto` 依赖 RSA/AES-GCM/P-256），sdist 里没有任何二进制，`rs/` 只有 `.pyi` 存根——
+整库接管等于自己按平台编 wheel，详见 [docs/FORK.md](docs/FORK.md)。
 
 上游合并发布后卸载本集成，**实体 ID 与历史数据都保留**。
 

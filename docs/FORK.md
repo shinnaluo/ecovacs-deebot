@@ -1,75 +1,79 @@
-# 维护模型：上游是基础，本仓库是补丁层
+# 维护模型：薄补丁 + 上游快照
 
-这份文档回答三个问题：为什么要把上游代码搬进仓库、搬进来之后怎么改、上游更新了怎么办。
+这份文档回答三个问题：为什么不能整库接管、仓库里的 `vendor/` 到底干什么用、上游更新了怎么办。
 
-## 为什么不能"只换库"
+## 三条路，只有一条能走
 
-`deebot_client` 是 HA 官方 `ecovacs` 集成的依赖。想让官方集成用上我们改过的库，有两条路，只有一条能用：
+`deebot_client` 是 HA 官方 `ecovacs` 集成的依赖，改它的行为有三种做法：
 
 | 做法 | 结果 |
 | --- | --- |
-| 运行时把 `deebot_client` 换成我们的副本（`sys.modules` 影子） | **不可靠**。HA 把所有集成（YAML 与 config entry）放在同一个 setup 阶段，按 `dependencies` 拓扑排序后并发启动；自定义组件无法保证排在 `ecovacs` 之前被 import。慢一步，官方集成就已经绑定了旧库的对象 |
-| 自己拥有消费库的那一层（自带实体） | 唯一干净的做法：没有 import 顺序魔法，也不受 `manifest requirements` 版本冲突影响 |
+| 运行时影子替换 `sys.modules['deebot_client']` | **不可靠**。HA 把所有集成（YAML 与 config entry）放在同一个 setup 阶段，按 `dependencies` 拓扑排序后并发启动；自定义组件无法保证排在 `ecovacs` 之前 import |
+| 自带整份 `deebot_client` + 自带实体层 | **做不到**，见下一节：库里有编译型原生扩展 |
+| 写进库的注册表缓存（本项目 v1.x 做法） | **可用且最省**。库的 `get_static_device_info()` 先查进程内 `_DEVICES` 缓存再查文件系统，写一条就够；上游收录后自动让位 |
 
-所以"吸收并入"的准确含义是：**本仓库同时拥有协议层（vendored `deebot_client`）和消费层（自己的 HA 集成）**，官方 `ecovacs` 集成不再是依赖，而是需要被替换掉的旧路径。
+## 为什么整库接管做不到
 
-## 目录结构
+这是实测结论，不是推测：
+
+- 上游 sdist（`client.py-18.8.0.tar.gz`）里 **没有任何 `.so` / `.pyd`**，`deebot_client/rs/` 目录只有三个 `.pyi` 类型存根：`crypto.pyi`、`map.pyi`、`util.pyi`。
+- 真身是 `Cargo.toml` 里的 `crate-type = ["cdylib"]`，`src/lib.rs` 用 pyo3 注册 `rs` 模块（`crypto` / `map` / `util` 三个子模块）。地图那部分有 60 KB Rust：`map/mod.rs`(20 KB)、`points.rs`(14 KB)、`map_info.rs`(13 KB)、`background_image.rs`(8 KB)、`style.rs`(8 KB)，依赖 `image`/`png`/`svg`/`zstd`/`liblzma`；`crypto.rs` 依赖 `rsa`/`aes-gcm`/`p256`。
+- 这些模块在 **import 期**就被引用，不是可选加速：`authentication.py: from .rs.crypto import PublicKey`、`device.py: from .rs.map import PositionType`、`map.py: from .rs.map import MapData as MapDataRs`。
+- 库内部大量使用**绝对**自引用（`from deebot_client.events import ...`），所以副本必须占据顶层包名 `deebot_client` 才能跑，而顶层包名又被官方那一个占用——名字和原生扩展两条都堵死。
+
+要真接管，等价于：fork 上游 + 用 maturin 在 CI 里为每个平台编 abi3 wheel + 以同名包发到 PyPI（`deebot-client` 已被上游占用）。这不是 HACS 集成该承担的负担，也会把"支持一个新型号"变成"维护一份跨平台二进制"。所以这条路关闭。
+
+## 因此仓库里有两层，但职责不同
 
 ```text
-vendor/deebot_client/       # 上游源码，生成物，禁止手改（165 个文件）
-vendor/LICENSE.txt          # 上游 GPL-3.0 许可证，随代码一起分发
-vendor/UPSTREAM.json        # 锁：上游 tag / commit + 每个文件的 sha256
-overlay/deebot_client/      # 我们新增或替换的文件（当前：hardware/a6hvwf.py）
-scripts/sync_vendor.py      # 生成与校验
+custom_components/deebot_model_support/   # 消费层：官方 ecovacs 集成 + 我们的运行时注入
+overlay/deebot_client/hardware/a6hvwf.py  # 我们的补丁：新机型的等价实现（软链接语义）
+vendor/deebot_client/                     # 上游快照：参照系，不分发、不参与运行
+vendor/UPSTREAM.json                      # 锁：tag / commit / 每文件 sha256 / overlay 清单
+scripts/sync_vendor.py                    # 快照生成与校验（CI 的 Vendor job）
+scripts/upstream_diff.py                  # 快照 vs 新 tag 的差异报告（人工按需跑）
 ```
 
-`overlay` 里放**文件**，不是 `.patch`：这样不需要 `patch` 命令（Windows 默认没有），上游改行号也不会让补丁失效。代价是如果上游也改同一个文件，覆盖会静默胜出——所以每次同步都要看 `git diff vendor/`。
+`vendor/` 的用途是三个具体问题，而不是"准备替换库"：
+
+1. **写补丁时有据可查**：`a6hvwf` 借 `ilt3k8` 的能力表，到底借了哪些字段，直接翻快照，不用装一份库再猜。
+2. **上游一动就知道动了什么**：`upstream_diff.py` 只报我们真正消费的目录（`hardware/`、`commands/`、`events/`、`messages/`、`message.py`、`device.py`、`authentication.py`、`map.py`）。
+3. **盯两件会让我们失效的事**：上游是否已收录 `a6hvwf`（收录了就删补丁），以及 `hardware/__init__.py` 是否还暴露 `_DEVICES` / `_NOT_FOUND` / `get_static_device_info` 这套私有接缝。
+
+`overlay` 里放**文件**而不是 `.patch`：Windows 默认没有 `patch` 命令，且上游改行号不会让补丁失效。代价是同一文件被上游改动时会静默覆盖，所以每次同步都要看 `git diff vendor/`。
 
 ## 日常维护
 
-**上游发新版时（建议每个上游 release 跟一次）：**
+**上游发新版：**
 
 ```bash
-python scripts/sync_vendor.py --tag 18.9.0   # 下载 + 应用 overlay + 重写锁
-git diff vendor/                             # 看上游实际改了什么
-git diff overlay/                            # 只看我们该重新核对的地方
-python -m pytest -q                          # 本地测试
+python scripts/upstream_diff.py                # 先看差异，不动物业文件
+python scripts/sync_vendor.py --tag 18.9.0     # 下载 + 套 overlay + 重写锁
+python -m pytest -q                            # 本地测试
 ```
 
-`git diff vendor/` 里如果出现我们 overlay 覆盖的同一个文件（目前只有 `hardware/` 目录），
-重点看两处：机型是否已被上游收录（收录了就删掉 overlay 里对应的文件，这正是本项目的终局）、
-能力字段是否改了名（改了就要同步改 overlay）。
+`upstream_diff.py` 的三种"模型检查"结论对应三种动作：
 
-**我们自己加东西时：**
+- `upstream NOW ships it -> drop the patch`：上游已收录，删掉 `overlay/` 对应文件与注册表项，本项目回到"零补丁"状态（这正是终局）
+- `still missing upstream, keep patching`：补丁仍需要，核对上游是否改了能力字段名
+- `never upstream, borrowed donor only`：纯借用机型，只作档位表用
 
-1. 新机型：往 `overlay/deebot_client/hardware/<class>.py` 加文件，内容可以是 `from .<donor> import get_device_info`（同协议机型），也可以是整车复制后改能力。
-2. 改协议行为（上游没实现的新指令/新字段）：改 `overlay/` 里同名文件，覆盖上游实现。
-3. 跑 `python scripts/sync_vendor.py --check`，再跑测试。
+**自己加东西：**
 
-**CI 会拦住三件事**（`.github/workflows/validate.yml` 的 `Vendor` job）：
+1. 新机型：`overlay/deebot_client/hardware/<class>.py` 写 `from .<donor> import get_device_info`，或在 `deebot_classes.json` 里指一个 profile（后者不用改代码）。
+2. 上游没实现的新指令/字段：改 `overlay/` 同名文件覆盖上游实现，并在 `custom_components` 里显式注入。
+3. `python scripts/sync_vendor.py --check` 再跑测试。
 
-- 有人手改了 `vendor/` 里的文件（哈希不符）
-- overlay 里的文件没有真正落到树里
-- 版本升级了但锁没更新
+**CI 拦三件事**（`.github/workflows/validate.yml` 的 `Vendor` job，不联网）：
+
+- 有人手改了 `vendor/` 的文件（哈希不符）
+- overlay 文件没有真正落到树里
+- 升了版本但锁没更新
 
 ## 许可
 
-上游 `client.py` 是 GPL-3.0，本仓库也是 GPL-3.0，vendored 副本保留原许可证与版权声明（`vendor/LICENSE.txt`）。
-若第二阶段移植 HA 核心 `ecovacs` 集成的实体层（Apache-2.0），会在文件头与 `NOTICE` 中保留来源与许可，
-Apache-2.0 与 GPL-3.0 兼容，但必须保留声明。
+上游 `client.py` 是 GPL-3.0，本仓库同为 GPL-3.0，快照保留原许可证（`vendor/LICENSE.txt`）。`vendor/` 只是参照副本、不随集成分发，若将来随 HACS 发布源码副本，GPL 义务照样成立，届时不要移除许可证与版权头。
 
-## 第二阶段：接管实体层（尚未开工）
+## 这条路的天花板
 
-现状（v1.x）仍依赖官方 `ecovacs` 集成提供实体，只在运行时注入机型。要真正"一体"，需要把消费层也搬进来：
-
-| 项 | 内容 |
-| --- | --- |
-| 平台 | `vacuum`（最大，18 KB）、`sensor`(15 KB)、`select`、`switch`、`number`、`button`、`binary_sensor`、`image`、`lawn_mower`、`event` |
-| 支撑 | `__init__.py`、`config_flow`（登录 + 2FA）、`controller`、`coordinator`、`entity`、`util`、`diagnostics`、`services`、`strings.json`(12.5 KB, 需翻译) |
-| 总量 | 22 个文件，约 127 KB，来源 HA core `homeassistant/components/ecovacs`（Apache-2.0） |
-| 改名 | domain `ecovacs_deebot`；所有 `from deebot_client` → `from .vendor.deebot_client` |
-| 依赖 | 需在 manifest 显式声明库里原本的运行时依赖（`aiohttp`、`paho-mqtt` 等），因为不再由 PyPI 包带进来 |
-| 代价 | **实体 ID 会重建**：新 domain 下实体是新的，旧 `vacuum.xxx` 会变成 `_2`。迁移步骤：删掉官方 Ecovacs 集成 → 清理遗留实体注册表条目 → 把新实体改回原 entity_id（自动化引用即可继续工作） |
-
-这一阶段的好处是能力可以真正超出"借档位"：X11 PRO OMNI 独有的基站动作、耗材项，可以直接写进
-`overlay/deebot_client/hardware/a6hvwf.py`，不用再迁就 X9 的定义。
+补丁层的边界是：**只借已有能力表，不能凭空造协议**。X11 PRO OMNI 若出现上游完全没实现的新指令（例如新的基站动作），注入解决不了，必须在上游 `commands/` 层加实现——那就是给上游提 PR 的活，材料已经备在 `upstream/PR.md`。这也是为什么不追求"整库接管"：真正的价值在把机型定义推回上游，而不是在本仓库里养一份库。
