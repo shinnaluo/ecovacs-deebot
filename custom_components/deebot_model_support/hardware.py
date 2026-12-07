@@ -34,10 +34,10 @@ integration degrades instead of breaking.
 from __future__ import annotations
 
 import importlib
-import importlib.util
 import logging
 import sys
 from dataclasses import dataclass
+from importlib.machinery import PathFinder
 from types import ModuleType
 from typing import Any
 
@@ -95,14 +95,24 @@ def profile_available(profile: Profile) -> bool:
     """Check whether the donor module ships with the installed library.
 
     Raises :class:`DeebotClientMissing` when the library itself is absent.
-    """
-    _hardware_module()
 
+    ``PathFinder`` is used directly on purpose: ``importlib.util.find_spec``
+    would honour ``sys.meta_path``, and the catch-all finder lives there. A
+    missing donor module would then be reported as "available" and its
+    ``get_device_info()`` would call back into profile resolution - a recursion
+    instead of a clear error.
+    """
+    hardware = _hardware_module()
+
+    package_path = getattr(hardware, "__path__", None)
+    if package_path is None:
+        return False
+
+    fullname = f"{HARDWARE_PACKAGE}.{profile.module}"
     try:
-        spec = importlib.util.find_spec(f"{HARDWARE_PACKAGE}.{profile.module}")
+        return PathFinder.find_spec(fullname, package_path) is not None
     except (ImportError, ValueError, AttributeError):
         return False
-    return spec is not None
 
 
 def available_profiles() -> list[Profile]:
