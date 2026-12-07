@@ -1,5 +1,19 @@
 # Changelog
 
+## 1.2.1
+
+**新增**
+
+- 上游收录机型后，在「修复」里主动提示"本集成可以删了"（`native_support`），而不是只在日志里
+  写一句 info。删掉后实体 ID、统计历史与自动化引用都不受影响。
+- 仓库 README 增加排错表，把每条修复项与常见症状对应到具体处理动作。
+
+**内部**
+
+- 新增 `tests/test_metadata.py`：翻译键在三份 JSON 之间必须一致、manifest/pyproject 版本必须一致、
+  每条 Repairs 的 `translation_key` 与占位符必须真实存在、配置流每个 `step_id`/`abort`/`error`
+  都有文案、下拉里的档位必须与代码里的档位表一致。这类问题以前只能靠 hassfest 与肉眼发现。
+
 ## 1.2.0
 
 **新增**

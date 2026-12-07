@@ -40,6 +40,7 @@ from .hardware import (
     clear_negative_cache,
     device_info_for,
     register,
+    registered,
 )
 
 _LOGGER = logging.getLogger(__name__)
@@ -176,6 +177,24 @@ async def _async_sync_issues(hass: HomeAssistant, class_map: ClassMap) -> None:
         )
     else:
         ir.async_delete_issue(hass, DOMAIN, "class_map_invalid")
+
+    # Upstream caught up: say so, instead of quietly doing nothing forever.
+    for device_class, registration in registered().items():
+        issue_id = f"native_support_{device_class}"
+        if registration.mechanism != "native":
+            ir.async_delete_issue(hass, DOMAIN, issue_id)
+            continue
+
+        ir.async_create_issue(
+            hass,
+            DOMAIN,
+            issue_id,
+            is_fixable=False,
+            severity=ir.IssueSeverity.WARNING,
+            translation_key="native_support",
+            translation_placeholders={"device_class": device_class},
+            learn_more_url=DOCUMENTATION_URL,
+        )
 
 
 async def _async_reload_ecovacs(hass: HomeAssistant) -> None:

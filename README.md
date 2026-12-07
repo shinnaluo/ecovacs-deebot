@@ -1,5 +1,10 @@
 # Ecovacs Deebot · 科沃斯未知机型支持
 
+[![Hassfest](https://github.com/shinnaluo/ecovacs-deebot/actions/workflows/validate.yml/badge.svg)](https://github.com/shinnaluo/ecovacs-deebot/actions/workflows/validate.yml)
+[![Release](https://img.shields.io/github/v/release/shinnaluo/ecovacs-deebot?sort=semver)](https://github.com/shinnaluo/ecovacs-deebot/releases)
+[![License: GPL-3.0](https://img.shields.io/badge/license-GPL--3.0--or--later-blue)](LICENSE)
+[![HACS](https://img.shields.io/badge/HACS-Custom-orange.svg)](https://hacs.xyz)
+
 让 Home Assistant 的官方 **Ecovacs** 集成认识 `deebot-client` 里还没有的机型，
 不用改 `site-packages`、不用 fork 官方集成、也不用一个机型发一个包。
 
@@ -82,8 +87,24 @@ meta path finder（泛用、无需预知 class）。
 ### 自动让位：上游支持了就不用管它
 
 注册前先查 `deebot_client.hardware.<class>` 是否已经是真实文件：是则**什么都不改**，
-`diagnostics` 里记为 `"mechanism": "native"`。所以升级 `deebot-client` 之后不必急着卸载，
-本集成会停在原地不生效；确认实体一切正常再删它就行。
+`diagnostics` 里记为 `"mechanism": "native"`，同时在「修复」里提示"本集成可以删了"。
+所以升级 `deebot-client` 之后不必急着卸载，本集成会停在原地不生效；确认实体一切正常再删它就行。
+删掉之后实体 ID、统计历史、自动化引用都不受影响——它们属于 Ecovacs 集成，不属于本集成。
+
+## 排错
+
+先看「设置 → 系统 → 修复」，本集成的所有问题都会出现在那里；再看日志与诊断 JSON。
+
+| 症状 | 原因 | 处理 |
+| --- | --- | --- |
+| 修复项「机型 xxx 已被自动接管」 | 接管未知机型开着，这个 class 没被钉死 | 在 `deebot_classes.json` 或集成里为它指定档位，提示自动消失 |
+| 修复项「`deebot_classes.json` 里有无法识别的内容」 | 值不是 `auto` 也不是档位名 | 看提示里列出的条目，对照下面档位表改正 |
+| 修复项「官方已支持机型 xxx」 | 升级后上游自己支持了 | 确认设备正常即可删除本集成 |
+| 配了没用，设备还是不出现 | class 填错（`a6hwf` ≠ `a6hvwf`） | 对照日志里 `class: ...` 一字不差 |
+| 配置时报「未找到 deebot-client」 | 还没加过官方 Ecovacs | 先添加 Ecovacs 并登录，再回来配这个 |
+| 配置时报「所选档位不存在」 | deebot-client 版本较老 | 换 `auto`，或升级 HA |
+| 改了档位没生效 | `_DEVICES` 里已缓存旧定义 | 保存选项会自动重载；手改 JSON 后重载本集成 |
+| 诊断里 `mechanism` 是 `module-alias` | deebot-client 改了私有缓存名 | 开 issue，把诊断文件附上 |
 
 ## 原理：三层各管一段
 

@@ -10,5 +10,6 @@
   "issue_tracker": "https://github.com/shinnaluo/ecovacs-deebot/issues",
   "loggers": ["deebot_client"],
   "requirements": [],
-  "version": "1.2.0"
+  "version": "1.2.1"
 }
+

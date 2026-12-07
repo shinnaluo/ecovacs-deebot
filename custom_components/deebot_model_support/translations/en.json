@@ -52,6 +52,10 @@
     "class_map_invalid": {
       "title": "{file} contains entries that could not be used",
       "description": "These entries were ignored:\n\n{detail}\n\nA profile must be auto or one of the built-in profile keys (see the table in the README)."
+    },
+    "native_support": {
+      "title": "Model {device_class} is supported officially - this integration can go",
+      "description": "The installed deebot-client already ships the capability definition for `{device_class}`. This integration did not step in; the official definition is in use.\n\nOnce the device looks right in the Ecovacs integration, remove \"Ecovacs Deebot\" - entity IDs and history are kept."
     }
   },
   "selector": {

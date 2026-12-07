@@ -1,0 +1,153 @@
+"""Consistency checks that do not need Home Assistant installed.
+
+These guard the things reviewers and users see immediately but no unit test
+usually covers: a version bumped in one file only, a repair pointing at a
+translation key that does not exist, a placeholder the string forgot, or a
+config-flow step whose text was never written.
+"""
+
+from __future__ import annotations
+
+import ast
+import json
+import re
+import sys
+from pathlib import Path
+
+from conftest import PACKAGE
+
+ROOT = Path(__file__).resolve().parents[1]
+COMPONENT = ROOT / "custom_components" / "deebot_model_support"
+MANIFEST = json.loads((COMPONENT / "manifest.json").read_text(encoding="utf-8"))
+STRINGS = json.loads((COMPONENT / "strings.json").read_text(encoding="utf-8"))
+TRANSLATIONS = {
+    path.stem: json.loads(path.read_text(encoding="utf-8"))
+    for path in (COMPONENT / "translations").glob("*.json")
+}
+
+
+def _flatten(data, prefix: str = "") -> set[str]:
+    """Every leaf path, so key drift shows up as a readable diff."""
+    keys = set()
+    for key, value in data.items():
+        path = f"{prefix}.{key}" if prefix else key
+        if isinstance(value, dict):
+            keys |= _flatten(value, path)
+        else:
+            keys.add(path)
+    return keys
+
+
+def _string_for(key: str) -> str:
+    issue = STRINGS["issues"][key]
+    return f"{issue['title']}\n{issue['description']}"
+
+
+def test_every_translation_mirrors_strings():
+    """HA ships translations separately from strings.json; drift breaks the UI."""
+    expected = _flatten(STRINGS)
+    for language, data in TRANSLATIONS.items():
+        missing = expected - _flatten(data)
+        extra = _flatten(data) - expected
+        assert not missing, f"{language} is missing {sorted(missing)}"
+        assert not extra, f"{language} has keys strings.json does not: {sorted(extra)}"
+
+
+def test_versions_agree():
+    """A release that bumps only one of them confuses HACS."""
+    pyproject = (ROOT / "pyproject.toml").read_text(encoding="utf-8")
+    declared = re.search(r'^version\s*=\s*"([^"]+)"', pyproject, re.MULTILINE)
+    assert declared, "pyproject.toml has no version"
+    assert declared.group(1) == MANIFEST["version"]
+
+
+def test_names_and_domain_agree():
+    hacs = json.loads((ROOT / "hacs.json").read_text(encoding="utf-8"))
+    assert hacs["name"] == MANIFEST["name"]
+    # The folder name is the domain: HACS and HA both resolve the component by it.
+    assert MANIFEST["domain"] == COMPONENT.name
+
+
+def test_documentation_urls_point_at_this_repository():
+    """Renaming the repository must not leave the old owner/path behind."""
+    for key in ("documentation", "issue_tracker"):
+        url = MANIFEST[key]
+        assert url.startswith("https://github.com/"), url
+        assert "ecovacs-deebot" in url, f"{key} still points at the old repo: {url}"
+
+
+def _issue_calls() -> list[tuple[str, set[str]]]:
+    """``(translation_key, placeholders)`` for every repair created in code."""
+    found = []
+    for path in COMPONENT.glob("*.py"):
+        tree = ast.parse(path.read_text(encoding="utf-8"))
+        for node in ast.walk(tree):
+            if not isinstance(node, ast.Call):
+                continue
+            name = getattr(node.func, "attr", getattr(node.func, "id", ""))
+            if name != "async_create_issue":
+                continue
+            kwargs = {kw.arg: kw.value for kw in node.keywords}
+            key_node = kwargs.get("translation_key")
+            assert isinstance(key_node, ast.Constant), (
+                f"{path.name}: translation_key must be a literal so it can be checked"
+            )
+            placeholders = set()
+            holder = kwargs.get("translation_placeholders")
+            if isinstance(holder, ast.Dict):
+                for key in holder.keys:
+                    assert isinstance(key, ast.Constant)
+                    placeholders.add(key.value)
+            found.append((key_node.value, placeholders))
+    return found
+
+
+def test_repairs_reference_existing_strings_and_placeholders():
+    calls = _issue_calls()
+    assert calls, "no repairs found - did the call sites move?"
+
+    for key, placeholders in calls:
+        assert key in STRINGS.get("issues", {}), f"missing issues.{key}"
+        text = _string_for(key)
+        for placeholder in placeholders:
+            assert f"{{{placeholder}}}" in text, (
+                f"issues.{key} never uses {{{placeholder}}}"
+            )
+        # Any {placeholder} in the text must be supplied, or HA raises at runtime.
+        used = set(re.findall(r"\{(\w+)\}", text))
+        assert used <= placeholders, f"issues.{key} needs {sorted(used - placeholders)}"
+
+
+def test_config_flow_steps_have_text():
+    """A renamed step id silently shows an empty dialog."""
+    source = (COMPONENT / "config_flow.py").read_text(encoding="utf-8")
+    steps = set(re.findall(r'step_id="(\w+)"', source))
+    assert steps
+
+    declared = set(STRINGS["config"]["step"]) | set(STRINGS["options"]["step"])
+    missing = steps - declared
+    assert not missing, f"no strings for step(s) {sorted(missing)}"
+
+
+def test_abort_and_error_reasons_have_text():
+    source = (COMPONENT / "config_flow.py").read_text(encoding="utf-8")
+    reasons = set(re.findall(r'reason="(\w+)"', source))
+    aborts = set(re.findall(r'async_abort\(reason="(\w+)"\)', source))
+    known = (
+        set(STRINGS["config"]["abort"])
+        | set(STRINGS["config"]["error"])
+        | set(STRINGS["options"]["error"])
+    )
+    assert (reasons | aborts) <= known, sorted((reasons | aborts) - known)
+
+
+def test_profile_selector_lists_every_profile_the_code_ships(component):
+    """A profile the dropdown cannot reach is a profile users cannot pick."""
+    profiles = sys.modules[f"{PACKAGE}.profiles"]
+    const = sys.modules[f"{PACKAGE}.const"]
+
+    options = set(STRINGS["selector"]["profile"]["options"])
+    shipped = set(profiles.PROFILE_ORDER)
+    assert shipped <= options, f"selector misses {sorted(shipped - options)}"
+    assert const.PROFILE_AUTO in options
+    assert options - shipped == {const.PROFILE_AUTO}

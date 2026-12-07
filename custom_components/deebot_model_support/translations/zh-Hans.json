@@ -52,6 +52,10 @@
     "class_map_invalid": {
       "title": "{file} 里有无法识别的内容",
       "description": "以下条目被忽略了：\n\n{detail}\n\n档位只能是 auto 或内置档位名（见文档里的档位表）。"
+    },
+    "native_support": {
+      "title": "官方已支持机型 {device_class}，本集成可以删除了",
+      "description": "当前安装的 deebot-client 已经自带 `{device_class}` 的能力定义，本集成没有插手，用的就是官方定义。\n\n确认设备在 Ecovacs 集成里正常后，删除「Ecovacs Deebot」这条集成即可，实体 ID 与历史数据都会保留。"
     }
   },
   "selector": {
