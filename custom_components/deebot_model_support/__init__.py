@@ -15,7 +15,7 @@ from __future__ import annotations
 
 import logging
 
-from homeassistant.config_entries import ConfigEntry, ConfigEntryState
+from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import ConfigEntryNotReady
 from homeassistant.helpers import issue_registry as ir
@@ -31,7 +31,6 @@ from .const import (
     DEFAULT_DEVICE_CLASS,
     DOCUMENTATION_URL,
     DOMAIN,
-    ECOVACS_DOMAIN,
     PROFILE_AUTO,
 )
 from .hardware import (
@@ -42,6 +41,7 @@ from .hardware import (
     register,
     registered,
 )
+from .services import async_reload_ecovacs, async_setup_services
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -70,6 +70,7 @@ async def _async_class_map(hass: HomeAssistant) -> ClassMap:
     )
     for problem in class_map.errors:
         _LOGGER.error("%s: %s", CLASS_MAP_FILE, problem)
+    hass.data.setdefault(DOMAIN, {})["pinned"] = set(class_map.classes)
     return class_map
 
 
@@ -197,27 +198,10 @@ async def _async_sync_issues(hass: HomeAssistant, class_map: ClassMap) -> None:
         )
 
 
-async def _async_reload_ecovacs(hass: HomeAssistant) -> None:
-    """Reload Ecovacs so it re-reads the capability table."""
-    entries = hass.config_entries.async_entries(ECOVACS_DOMAIN)
-    if not entries:
-        _LOGGER.warning(
-            "No Ecovacs config entry found. Add Ecovacs (login only) first, "
-            "then reload this integration."
-        )
-        return
-
-    for entry in entries:
-        # Only reload loaded entries: a failed one is retried by Home Assistant
-        # on its own, and reloading it here would fight the retry logic.
-        if entry.state is not ConfigEntryState.LOADED:
-            continue
-        _LOGGER.info("Reloading Ecovacs entry %s", entry.title)
-        await hass.config_entries.async_reload(entry.entry_id)
-
-
 async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
     """Register configured classes as early as possible."""
+    async_setup_services(hass)
+
     class_map = await _async_class_map(hass)
     await _async_register_class_map(hass, class_map)
 
@@ -260,7 +244,7 @@ async def async_setup_entry(
     class_map = await _async_class_map(hass)
     await _async_register_class_map(hass, class_map)
     await _async_apply_catch_all(hass, class_map)
-    await _async_reload_ecovacs(hass)
+    await async_reload_ecovacs(hass)
     await _async_sync_issues(hass, class_map)
     return True
 

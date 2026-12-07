@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "ecovacs-deebot"
-version = "1.2.1"
+version = "1.3.0"
 description = "Home Assistant: support Ecovacs Deebot device classes that deebot-client does not ship yet"
 readme = "README.md"
 requires-python = ">=3.12"
@@ -18,6 +18,8 @@ filterwarnings = ["error::DeprecationWarning"]
 [tool.ruff]
 target-version = "py313"
 line-length = 88
+# vendor/ is upstream code, kept verbatim for reference - never lint or reformat it.
+exclude = ["vendor", "**/*.md"]
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "UP", "B", "ASYNC"]

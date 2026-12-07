@@ -66,3 +66,49 @@ def test_load_broken_json_reports_error(tmp_path, component):
 
     assert parsed.errors
     assert "cannot read file" in parsed.errors[0]
+
+
+def test_set_class_creates_file(tmp_path, component):
+    path = tmp_path / "deebot_classes.json"
+
+    parsed = _class_map().set_class(str(path), "a6hvwf", "x9_pro_omni")
+
+    assert parsed.classes == {"a6hvwf": "x9_pro_omni"}
+    assert path.read_text(encoding="utf-8").startswith('{\n  "a6hvwf"')
+
+
+def test_set_class_keeps_user_keys(tmp_path, component):
+    path = tmp_path / "deebot_classes.json"
+    path.write_text(
+        '{"_comment": "mine", "default": "auto", "ab12cd": "auto"}', encoding="utf-8"
+    )
+
+    parsed = _class_map().set_class(str(path), "a6hvwf", "x9_pro_omni")
+
+    raw = path.read_text(encoding="utf-8")
+    assert "_comment" in raw
+    assert parsed.default == "auto"
+    assert parsed.classes == {"ab12cd": "auto", "a6hvwf": "x9_pro_omni"}
+
+
+def test_set_class_updates_existing_key(tmp_path, component):
+    path = tmp_path / "deebot_classes.json"
+    path.write_text('{"a6hvwf": "x2_omni"}', encoding="utf-8")
+
+    parsed = _class_map().set_class(str(path), "a6hvwf", "x9_pro_omni")
+
+    assert parsed.classes == {"a6hvwf": "x9_pro_omni"}
+
+
+def test_set_class_refuses_broken_file(tmp_path, component):
+    path = tmp_path / "deebot_classes.json"
+    path.write_text("{broken", encoding="utf-8")
+
+    try:
+        _class_map().set_class(str(path), "a6hvwf", "x9_pro_omni")
+    except ValueError:
+        pass
+    else:  # pragma: no cover - the point is the raise
+        raise AssertionError("broken JSON must not be overwritten")
+
+    assert path.read_text(encoding="utf-8") == "{broken"

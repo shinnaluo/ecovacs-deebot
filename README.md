@@ -73,6 +73,30 @@ meta path finder（泛用、无需预知 class）。
 - 值必须是 `auto` 或下面档位表里的 key，写错只会在日志里报一行错，不会让 HA 起不来；
 - 键大小写不敏感。
 
+### 两个服务：不翻日志、不手写 JSON
+
+**怎么知道 class**：官方 Ecovacs 每次启动都会给不认识的设备打一条 warning，
+里面带着 class。不用自己去 grep，调用：
+
+```yaml
+action: deebot_model_support.scan_unknown_classes
+```
+
+返回体里是日志中所有不支持的设备（`device_class`、`name`、出现次数），
+配置流程的主界面也会把检测到的前三个直接列出来。
+
+**找到一个就能钉死一个**：不用编辑 `deebot_classes.json`，直接：
+
+```yaml
+action: deebot_model_support.pin_class
+data:
+  device_class: a6hvwf
+  profile: x9_pro_omni   # 省略则为 auto
+```
+
+它会把这条写进 `deebot_classes.json`（保留你原有的注释键与其他条目，原子写入，
+文件是坏的 JSON 时拒绝覆盖），然后注册、重载本集成并重载 Ecovacs，一步到位。
+
 ### 全自动：接管未知机型
 
 在集成的「配置 → 选项」里打开。打开后安装一个 meta path finder：任何
@@ -161,13 +185,20 @@ HACS → ⋮ → **Custom repositories** → `https://github.com/shinnaluo/ecova
 
 ```json
 {
-  "deebot_client_version": "18.8.0",
+  "deebot_client": {
+    "version": "18.8.0",
+    "seam": {"installed": true, "devices_cache": true, "negative_cache": true, "resolver": true}
+  },
   "available_profiles": [{"key": "x9_pro_omni", "module": "ilt3k8", "...": "..."}],
   "registered": {"a6hvwf": {"profile": "x9_pro_omni", "mechanism": "registry"}},
   "catch_all": {"enabled": false, "intercepted_classes": []},
-  "class_map": {"file": "deebot_classes.json", "default": null, "classes": {}, "errors": []}
+  "class_map": {"file": "deebot_classes.json", "default": null, "classes": {}, "errors": []},
+  "log_scan": {"file": "homeassistant.log", "detected": [{"device_class": "a6hvwf", "name": "X11 Pro Omni"}]}
 }
 ```
+
+`seam` 是给排错用的：`devices_cache` / `negative_cache` 为 `false` 说明上游改掉了那个私有接缝，
+本集成会退到 `module-alias`，`mechanism` 会写明实际走了哪条路径。
 
 `registered` 空 ⇒ 没注册成功（多半是 deebot-client 还没装上）；`mechanism` 是 `native`
 ⇒ 官方库已支持该 class，本集成没插手；`module-alias` ⇒ deebot-client 改了私有缓存，建议开 issue；

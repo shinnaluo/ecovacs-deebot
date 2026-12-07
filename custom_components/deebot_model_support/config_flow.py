@@ -21,8 +21,10 @@ from .const import (
     CONF_PROFILE,
     DEFAULT_DEVICE_CLASS,
     DOMAIN,
+    LOG_FILE,
     PROFILE_AUTO,
 )
+from .discovery import scan_log
 from .hardware import DeebotClientMissing, ProfileError, resolve_profile
 from .profiles import PROFILE_ORDER
 
@@ -53,6 +55,23 @@ async def _async_validate_profile(hass: HomeAssistant, profile: str) -> dict[str
         _LOGGER.warning("Selected profile is unavailable", exc_info=True)
         return {"base": "profile_unavailable"}
     return {}
+
+
+async def _async_detected_classes(hass: HomeAssistant) -> str:
+    """Read the log and render the classes Ecovacs already complained about.
+
+    A read-only hint: it never changes anything, it just saves the user from
+    grepping ``homeassistant.log`` for a six character id.
+    """
+    found = await hass.async_add_executor_job(scan_log, hass.config.path(LOG_FILE))
+    if not found:
+        return ""
+    return ", ".join(
+        f"{item['device_class']} ({item['name']})"
+        if item["name"]
+        else str(item["device_class"])
+        for item in found[:3]
+    )
 
 
 class DeebotModelSupportConfigFlow(ConfigFlow, domain=DOMAIN):
@@ -101,7 +120,10 @@ class DeebotModelSupportConfigFlow(ConfigFlow, domain=DOMAIN):
                 }
             ),
             errors=errors,
-            description_placeholders={"example": DEFAULT_DEVICE_CLASS},
+            description_placeholders={
+                "example": DEFAULT_DEVICE_CLASS,
+                "detected": await _async_detected_classes(self.hass),
+            },
         )
 
     @staticmethod

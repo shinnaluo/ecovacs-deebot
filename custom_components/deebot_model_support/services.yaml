@@ -1,0 +1,36 @@
+pin_class:
+  name: Pin device class
+  description: >-
+    Write one device class into deebot_classes.json and apply it right away:
+    registers the class, reloads this integration and reloads Ecovacs.
+  fields:
+    device_class:
+      name: Device class
+      description: Class id from the Ecovacs warning, lowercase, e.g. a6hvwf.
+      required: true
+      example: a6hvwf
+      selector:
+        text:
+    profile:
+      name: Capability profile
+      description: >-
+        Which supported model to borrow capabilities from. auto takes the newest
+        donor the installed deebot-client actually ships.
+      default: auto
+      selector:
+        select:
+          options:
+            - auto
+            - x9_pro_omni
+            - t90_pro_omni
+            - x8_pro_omni
+            - x8_omni
+            - x5_pro_omni
+            - x2_omni
+
+scan_unknown_classes:
+  name: Scan for unsupported classes
+  description: >-
+    Read homeassistant.log, find the "not supported" warnings Ecovacs wrote and
+    return the device names with their class ids. Nothing is changed.
+  fields: {}

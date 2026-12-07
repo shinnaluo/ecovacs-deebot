@@ -95,3 +95,28 @@ def load_class_map(path: str) -> ClassMap:
         return ClassMap(errors=(f"cannot read file: {err}",))
 
     return parse_class_map(raw)
+
+
+def set_class(path: str, device_class: str, profile: str) -> ClassMap:
+    """Add or update one class in ``path``, leaving other keys untouched.
+
+    Blocking, call it from an executor. Raises ``OSError``/``ValueError`` so the
+    caller can turn the failure into a visible service error instead of writing
+    a half-broken file over the user's own entries.
+    """
+    existing: dict[str, Any] = {}
+    if os.path.isfile(path):
+        with open(path, encoding="utf-8") as file_handle:
+            raw = json.load(file_handle)
+        if not isinstance(raw, dict):
+            raise ValueError("root value must be a JSON object")
+        existing = raw
+
+    existing[device_class] = profile
+
+    tmp_path = f"{path}.tmp"
+    with open(tmp_path, "w", encoding="utf-8", newline="\n") as file_handle:
+        file_handle.write(json.dumps(existing, indent=2, ensure_ascii=False) + "\n")
+    os.replace(tmp_path, path)
+
+    return parse_class_map(existing)

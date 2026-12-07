@@ -16,6 +16,9 @@ ECOVACS_DOMAIN = "ecovacs"
 #: Optional file in the Home Assistant config directory, see ``class_map.py``.
 CLASS_MAP_FILE = "deebot_classes.json"
 
+#: Log the official Ecovacs integration writes its "not supported" warning to.
+LOG_FILE = "homeassistant.log"
+
 CONF_DEVICE_CLASS = "device_class"
 CONF_PROFILE = "profile"
 CONF_AUTO_UNKNOWN = "auto_unknown"

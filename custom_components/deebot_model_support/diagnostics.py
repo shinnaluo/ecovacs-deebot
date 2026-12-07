@@ -9,8 +9,9 @@ from homeassistant.core import HomeAssistant
 
 from . import finder
 from .class_map import load_class_map
-from .const import CLASS_MAP_FILE
-from .hardware import available_profiles, client_version, registered
+from .const import CLASS_MAP_FILE, LOG_FILE
+from .discovery import scan_log
+from .hardware import available_profiles, client_version, registered, seam_status
 
 
 async def async_get_config_entry_diagnostics(
@@ -24,9 +25,13 @@ async def async_get_config_entry_diagnostics(
     class_map = await hass.async_add_executor_job(
         load_class_map, hass.config.path(CLASS_MAP_FILE)
     )
+    detected = await hass.async_add_executor_job(scan_log, hass.config.path(LOG_FILE))
 
     return {
-        "deebot_client_version": client_version(),
+        "deebot_client": {
+            "version": client_version(),
+            "seam": seam_status(),
+        },
         "available_profiles": [
             {"key": profile.key, "model": profile.model, "module": profile.module}
             for profile in available_profiles()
@@ -52,6 +57,10 @@ async def async_get_config_entry_diagnostics(
             "default": class_map.default,
             "classes": class_map.classes,
             "errors": list(class_map.errors),
+        },
+        "log_scan": {
+            "file": LOG_FILE,
+            "detected": detected,
         },
         "entry": {
             "unique_id": entry.unique_id,

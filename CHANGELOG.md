@@ -1,5 +1,23 @@
 # Changelog
 
+## 1.3.0
+
+**新增**
+
+- **`scan_unknown_classes` 服务**：读 `homeassistant.log` 里 Ecovacs 的
+  `Device "..." not supported ... 'class': 'xxxxxx'` 警告，返回设备名与 class 列表（按出现次数排序）。
+  只读 2 MB 尾巴，不整读大日志；同时出现在配置流程说明里，省掉手动 grep。
+- **`pin_class` 服务**：一条调用把 class 写进 `deebot_classes.json` 并立刻生效
+  （原子写入、保留 `_comment` 与他人条目、坏 JSON 拒绝覆盖），随后注册 class、重载本集成与 Ecovacs。
+- 诊断信息新增 `seam`（`devices_cache` / `negative_cache` / `resolver` 是否还在）与 `log_scan`，
+  一条诊断就能判断"是上游改了私有接缝，还是日志里根本没这个 class"。
+
+**内部**
+
+- `services.py`（服务注册与 pin 流程）、`discovery.py`（日志解析，HA 无关）、`class_map.set_class`（幂等写入）
+  三层拆开，日志解析与文件写入各有单测（新增 10 个用例，合计 42）。
+- Ecovacs 重载逻辑从 `__init__` 移到 `services.async_reload_ecovacs`，配置流、服务共用一份。
+
 ## 1.2.1
 
 **新增**

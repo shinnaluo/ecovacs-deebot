@@ -84,7 +84,7 @@ def component():
     package.__path__ = [str(COMPONENT_DIR)]
     sys.modules[PACKAGE] = package
 
-    for name in ("const", "profiles", "hardware", "class_map", "finder"):
+    for name in ("const", "profiles", "hardware", "class_map", "finder", "discovery"):
         importlib.import_module(f"{PACKAGE}.{name}")
     return package
 

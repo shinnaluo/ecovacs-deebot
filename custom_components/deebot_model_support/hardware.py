@@ -305,6 +305,27 @@ def is_registered(device_class: str = DEFAULT_DEVICE_CLASS) -> bool:
     return device_class in _REGISTERED
 
 
+def seam_status() -> dict[str, Any]:
+    """What the installed library still exposes, for diagnostics.
+
+    ``registry`` is the mechanism we prefer; ``module-alias`` is the fallback
+    used when a future version renames the private caches. Seeing ``False``
+    here in an issue report explains a lot in one line.
+    """
+    try:
+        hardware = _hardware_module()
+    except DeebotClientMissing:
+        return {"installed": False}
+
+    return {
+        "installed": True,
+        "devices_cache": isinstance(getattr(hardware, "_DEVICES", None), dict),
+        "negative_cache": isinstance(getattr(hardware, "_NOT_FOUND", None), set),
+        "resolver": callable(getattr(hardware, "get_static_device_info", None)),
+        "package_path": str(getattr(hardware, "__path__", "")),
+    }
+
+
 def registered() -> dict[str, Registration]:
     """Copy of the registrations made by this integration."""
     return dict(_REGISTERED)

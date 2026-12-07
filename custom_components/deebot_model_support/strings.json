@@ -3,7 +3,7 @@
     "step": {
       "user": {
         "title": "添加一个设备 class",
-        "description": "把 Ecovacs 集成不认识的一个设备 class 映射到某个已支持机型的能力定义上。\n\nclass 见日志：`Device \"...\" not supported ... class: a6hvwf`，形如 `{example}`。\n每个 class 单独一条配置；也可以改用 `deebot_classes.json` 批量声明。",
+        "description": "把 Ecovacs 集成不认识的一个设备 class 映射到某个已支持机型的能力定义上。\n\nclass 见日志：`Device \"...\" not supported ... class: a6hvwf`，形如 `{example}`；日志里已检测到：{detected}。\n每个 class 单独一条配置；也可以改用 `deebot_classes.json` 批量声明，或调用服务 `pin_class` 一步写入。",
         "data": {
           "device_class": "设备 class",
           "profile": "能力档位"

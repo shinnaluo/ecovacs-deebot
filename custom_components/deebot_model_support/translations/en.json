@@ -3,7 +3,7 @@
     "step": {
       "user": {
         "title": "Add a device class",
-        "description": "Map a device class the Ecovacs integration does not know to the capabilities of a supported model.\n\nThe class is in the log: `Device \"...\" not supported ... class: a6hvwf`, e.g. `{example}`.\nOne entry per class; `deebot_classes.json` can declare several at once.",
+        "description": "Map a device class the Ecovacs integration does not know to the capabilities of a supported model.\n\nThe class is in the log: `Device \"...\" not supported ... class: a6hvwf`, e.g. `{example}`; detected in the log: {detected}.\nOne entry per class; `deebot_classes.json` or the `pin_class` service can declare several at once.",
         "data": {
           "device_class": "Device class",
           "profile": "Capability profile"

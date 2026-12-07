@@ -1,15 +1,20 @@
 {
   "domain": "deebot_model_support",
   "name": "Ecovacs Deebot",
-  "codeowners": ["@shinnaluo"],
+  "codeowners": [
+    "@shinnaluo"
+  ],
   "config_flow": true,
-  "dependencies": ["ecovacs"],
+  "dependencies": [
+    "ecovacs"
+  ],
   "documentation": "https://github.com/shinnaluo/ecovacs-deebot",
   "integration_type": "service",
   "iot_class": "cloud_polling",
   "issue_tracker": "https://github.com/shinnaluo/ecovacs-deebot/issues",
-  "loggers": ["deebot_client"],
+  "loggers": [
+    "deebot_client"
+  ],
   "requirements": [],
-  "version": "1.2.1"
+  "version": "1.3.0"
 }
-
