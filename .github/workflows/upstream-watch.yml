@@ -1,0 +1,63 @@
+name: Upstream watch
+
+on:
+  schedule:
+    - cron: "0 4 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  watch:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Compare with upstream
+        id: diff
+        run: |
+          set -o pipefail
+          status=0
+          python scripts/upstream_diff.py --json > report.json || status=$?
+          if [ "$status" -ne 0 ] && [ "$status" -ne 10 ]; then
+            cat report.json
+            exit "$status"
+          fi
+          python scripts/upstream_diff.py > body.md || true
+          python - <<'PY' >> "$GITHUB_OUTPUT"
+          import json
+
+          report = json.load(open("report.json"))
+          print(f"tag={report['target']}")
+          print(f"action={'true' if report.get('action') else 'false'}")
+          PY
+
+      - name: Open an issue when upstream needs work
+        if: steps.diff.outputs.action == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ steps.diff.outputs.tag }}
+          TITLE: Upstream ${{ steps.diff.outputs.tag }} needs a look
+        run: |
+          existing=$(gh issue list --state open --search "$TITLE in:title" \
+            --json title --jq '.[].title' || true)
+          if grep -Fxq "$TITLE" <<< "$existing"; then
+            echo "issue already open: $TITLE"
+            exit 0
+          fi
+          {
+            echo "Upstream \`${TAG}\` moved and something this repo relies on changed."
+            echo
+            echo '```'
+            cat body.md
+            echo '```'
+            echo
+            echo "After reviewing, run \`python scripts/sync_vendor.py --tag ${TAG}\` and \`pytest -q\`."
+          } > issue.md
+          gh issue create --title "$TITLE" --body-file issue.md

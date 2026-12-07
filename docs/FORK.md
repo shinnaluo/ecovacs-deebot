@@ -47,7 +47,7 @@ scripts/upstream_diff.py                  # 快照 vs 新 tag 的差异报告（
 **上游发新版：**
 
 ```bash
-python scripts/upstream_diff.py                # 先看差异，不动物业文件
+python scripts/upstream_diff.py                # 先看差异，不动仓库文件
 python scripts/sync_vendor.py --tag 18.9.0     # 下载 + 套 overlay + 重写锁
 python -m pytest -q                            # 本地测试
 ```
@@ -57,6 +57,10 @@ python -m pytest -q                            # 本地测试
 - `upstream NOW ships it -> drop the patch`：上游已收录，删掉 `overlay/` 对应文件与注册表项，本项目回到"零补丁"状态（这正是终局）
 - `still missing upstream, keep patching`：补丁仍需要，核对上游是否改了能力字段名
 - `never upstream, borrowed donor only`：纯借用机型，只作档位表用
+
+**自动盯梢**：`.github/workflows/upstream-watch.yml` 每周一跑一次 `upstream_diff.py --json --exit-code`，
+只有当"我们补丁的机型被上游收录 / 私有接缝变了 / 我们消费的文件有改动 / 出现新机型模块"时才开 issue，
+同一个 tag 不重复开。平时不看也不会有噪音。
 
 **自己加东西：**
 
