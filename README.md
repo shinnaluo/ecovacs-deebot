@@ -189,8 +189,24 @@ HACS → ⋮ → **Custom repositories** → `https://github.com/shinnaluo/ecova
 
 ## 回归上游
 
+## 回归上游
+
 `upstream/` 里是可直接提 PR 的材料：`a6hvwf.py`（等价实现）、`make_symlink.py`（生成上游约定的
 一行软链接）、`PR.md`（标题、正文模板、自检清单，复制即用），以及 PR 步骤与验证清单。
+
+## 维护方式：上游为基础
+
+仓库里已经带一份上游 `deebot_client` 的源码副本（`vendor/`，18.8.0，GPL-3.0，165 个文件），
+我们自己的改动放在 `overlay/`，由 `scripts/sync_vendor.py` 合并成最终代码：
+
+```bash
+python scripts/sync_vendor.py --tag 18.9.0   # 跟上游：下载 + 套 overlay + 重写锁
+python scripts/sync_vendor.py --check        # CI 跑的就是这个
+```
+
+`vendor/` 是生成物，手改会被 CI 的 `Vendor` job 拦下。当前运行时仍在用 PyPI 的 `deebot-client`
+（v1.x 的过渡形态），这份 vendored 副本是接管协议层的地基，路线与代价见 [docs/FORK.md](docs/FORK.md)。
+
 上游合并发布后卸载本集成，**实体 ID 与历史数据都保留**。
 
 ## 已知限制
