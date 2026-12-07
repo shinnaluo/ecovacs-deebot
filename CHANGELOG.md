@@ -1,5 +1,29 @@
 # Changelog
 
+## 1.1.0
+
+从"一个机型一个包"改成通用机型支持层。domain 由 `deebot_x11pro` 改为
+`deebot_model_support`，仓库更名为 `deebot-model-support`（旧链接自动跳转）。
+
+**新增**
+
+- 任意 device class：每条配置对应一个 class，可并存多台不同机型，各自独立档位。
+- `<config>/deebot_classes.json`：声明式映射（借鉴 openHAB 的 `deviceClassLink`），
+  支持 `default` 兜底，写错只报日志不影响启动。
+- 「接管未知机型」开关：meta path finder 接管任何未知
+  `deebot_client.hardware.<class>`，并清空 `_NOT_FOUND` 负缓存；默认关闭，
+  被接管的 class 会逐个 warning 记录。
+- 诊断新增 `catch_all`、`class_map` 段；`class_map.errors` 直接指出 JSON 哪一行写错。
+
+**变更**
+
+- 配置流拆成 class + 档位两个字段，`unique_id` 改为 device class。
+- 选项流新增「接管未知机型」，仍走 `OptionsFlowWithReload` 自动重载。
+
+**修复**
+
+- 多 class 场景下不再共用 `DEFAULT_DEVICE_CLASS`，`async_setup` 会按每条配置预注册。
+
 ## 1.0.0
 
 首个可发布版本，取代桌面上的临时原型（`deebot_x11pro` 0.3.0）。

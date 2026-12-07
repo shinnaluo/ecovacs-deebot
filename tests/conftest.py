@@ -1,9 +1,9 @@
 """Test fixtures.
 
 The component is normally imported by Home Assistant, which is not available in
-a plain unit-test run. We therefore load ``const``/``profiles``/``hardware``
-under a synthetic package so their relative imports resolve without pulling in
-``homeassistant`` - the very point of keeping that layer HA-free.
+a plain unit-test run. We therefore load ``const``/``profiles``/``hardware`` and
+friends under a synthetic package so their relative imports resolve without
+pulling in ``homeassistant`` - the very point of keeping that layer HA-free.
 
 ``deebot-client`` is replaced by a stub that mirrors the real loader
 (deebot_client/hardware/__init__.py, 18.x) including its private caches.
@@ -19,7 +19,7 @@ from pathlib import Path
 import pytest
 
 COMPONENT_DIR = (
-    Path(__file__).resolve().parents[1] / "custom_components" / "deebot_x11pro"
+    Path(__file__).resolve().parents[1] / "custom_components" / "deebot_model_support"
 )
 PACKAGE = "x11pro_under_test"
 
@@ -84,7 +84,7 @@ def component():
     package.__path__ = [str(COMPONENT_DIR)]
     sys.modules[PACKAGE] = package
 
-    for name in ("const", "profiles", "hardware"):
+    for name in ("const", "profiles", "hardware", "class_map", "finder"):
         importlib.import_module(f"{PACKAGE}.{name}")
     return package
 
@@ -110,6 +110,10 @@ def fake_client(tmp_path, monkeypatch, component):
     importlib.invalidate_caches()
 
     yield importlib.import_module("deebot_client.hardware")
+
+    finder = sys.modules.get(f"{PACKAGE}.finder")
+    if finder is not None:
+        finder.uninstall()
 
     for key in [key for key in sys.modules if key.startswith("deebot_client")]:
         del sys.modules[key]

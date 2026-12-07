@@ -71,6 +71,29 @@ def test_register_twice_switches_donor(fake_client):
     assert hardware.registered()["a6hvwf"].profile.key == "x5_pro_omni"
 
 
+def test_classes_are_independent(fake_client):
+    """Several unsupported models can live side by side, each with its own donor."""
+    hardware = _hardware_module()
+
+    hardware.register("a6hvwf", "x9_pro_omni")
+    hardware.register("ab12cd", "x5_pro_omni")
+
+    assert _resolve("a6hvwf").capabilities["module"] == "ilt3k8"
+    assert _resolve("ab12cd").capabilities["module"] == "mxse7w"
+    assert set(hardware.registered()) == {"a6hvwf", "ab12cd"}
+
+
+def test_clear_negative_cache(fake_client):
+    hardware = _hardware_module()
+    library = _library()
+
+    assert _resolve("aaaaaa") is None  # caches a negative answer
+    assert "aaaaaa" in library._NOT_FOUND
+
+    assert hardware.clear_negative_cache() == 1
+    assert not library._NOT_FOUND
+
+
 def test_missing_library_raises_actionable_error(component):
     for key in [key for key in sys.modules if key.startswith("deebot_client")]:
         del sys.modules[key]

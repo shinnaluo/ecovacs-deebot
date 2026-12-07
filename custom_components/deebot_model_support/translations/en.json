@@ -1,0 +1,51 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Add a device class",
+        "description": "Map a device class the Ecovacs integration does not know to the capabilities of a supported model.\n\nThe class is in the log: `Device \"...\" not supported ... {'class': 'a6hvwf'}`, e.g. `{example}`.\nOne entry per class; `deebot_classes.json` can declare several at once.",
+        "data": {
+          "device_class": "Device class",
+          "profile": "Capability profile"
+        }
+      }
+    },
+    "error": {
+      "invalid_device_class": "Invalid class: 4-32 lowercase letters or digits.",
+      "deebot_client_missing": "deebot-client not found. Add the official Ecovacs integration once, then retry.",
+      "profile_unavailable": "The selected profile does not exist in the installed deebot-client version."
+    },
+    "abort": {
+      "already_configured": "This device class is already configured."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Adjust model support",
+        "description": "Device class: `{device_class}` (remove and re-add the entry to change it).\n\nWith \"Take over unknown models\" enabled, every class Ecovacs does not know falls back to the same profile, and each intercepted class is logged.",
+        "data": {
+          "profile": "Capability profile",
+          "auto_unknown": "Take over unknown models"
+        }
+      }
+    },
+    "error": {
+      "deebot_client_missing": "deebot-client not found. Add the official Ecovacs integration once.",
+      "profile_unavailable": "The selected profile does not exist in the installed deebot-client version."
+    }
+  },
+  "selector": {
+    "profile": {
+      "options": {
+        "auto": "Auto (newest installed profile)",
+        "x9_pro_omni": "DEEBOT X9 PRO OMNI (closest to X11 Pro, most capabilities)",
+        "t90_pro_omni": "DEEBOT T90 PRO OMNI (current Omni generation)",
+        "x8_pro_omni": "DEEBOT X8 PRO OMNI",
+        "x8_omni": "DEEBOT X8 OMNI",
+        "x5_pro_omni": "DEEBOT X5 PRO OMNI",
+        "x2_omni": "DEEBOT X2 OMNI (older, fewer consumables)"
+      }
+    }
+  }
+}

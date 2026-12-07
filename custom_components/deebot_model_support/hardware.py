@@ -151,6 +151,31 @@ def _load_donor(profile: Profile) -> tuple[Any, ModuleType]:
     return factory(), module
 
 
+def device_info_for(profile: str | None = PROFILE_AUTO) -> Any:
+    """Return a donor ``StaticDeviceInfo`` for a profile key.
+
+    Used by the catch-all finder, which needs the value without registering a
+    class name. Blocking, call it from an executor.
+    """
+    info, _module = _load_donor(resolve_profile(profile))
+    return info
+
+
+def clear_negative_cache() -> int:
+    """Forget every 'this class is unsupported' answer; returns how many.
+
+    The library caches negative lookups forever, so a class probed before the
+    catch-all was enabled would never be retried.
+    """
+    hardware = _hardware_module()
+    not_found = getattr(hardware, "_NOT_FOUND", None)
+    if not isinstance(not_found, set) or not not_found:
+        return 0
+    count = len(not_found)
+    not_found.clear()
+    return count
+
+
 def _register_in_cache(device_class: str, info: Any) -> bool:
     """Insert the device info into the library's in-memory caches."""
     hardware = _hardware_module()

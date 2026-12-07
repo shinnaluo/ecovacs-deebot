@@ -1,4 +1,4 @@
-"""Diagnostics support for Deebot X11 Pro Support."""
+"""Diagnostics support for Deebot Model Support."""
 
 from __future__ import annotations
 
@@ -7,7 +7,9 @@ from typing import Any
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
 
-from .const import DOMAIN
+from . import finder
+from .class_map import load_class_map
+from .const import CLASS_MAP_FILE
 from .hardware import available_profiles, client_version, registered
 
 
@@ -16,9 +18,13 @@ async def async_get_config_entry_diagnostics(
 ) -> dict[str, Any]:
     """Expose what the integration did - useful when opening an issue.
 
-    Contains no account data, tokens or device identifiers.
+    Contains no account data, tokens or device identifiers beyond the device
+    class the user typed in.
     """
-    registrations = registered()
+    class_map = await hass.async_add_executor_job(
+        load_class_map, hass.config.path(CLASS_MAP_FILE)
+    )
+
     return {
         "deebot_client_version": client_version(),
         "available_profiles": [
@@ -27,17 +33,27 @@ async def async_get_config_entry_diagnostics(
         ],
         "registered": {
             device_class: {
-                "device_class": registration.device_class,
                 "profile": registration.profile.key,
                 "model": registration.profile.model,
                 "donor_module": registration.profile.module,
                 "mechanism": registration.mechanism,
             }
-            for device_class, registration in registrations.items()
+            for device_class, registration in registered().items()
         },
-        "config": {
-            "options": dict(entry.options),
+        "catch_all": {
+            "enabled": finder.is_installed(),
+            "intercepted_classes": list(finder.intercepted()),
+        },
+        "class_map": {
+            "file": CLASS_MAP_FILE,
+            "present": bool(class_map.classes or class_map.default),
+            "default": class_map.default,
+            "classes": class_map.classes,
+            "errors": list(class_map.errors),
+        },
+        "entry": {
+            "unique_id": entry.unique_id,
             "data": dict(entry.data),
-            "domain": DOMAIN,
+            "options": dict(entry.options),
         },
     }

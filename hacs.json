@@ -1,5 +1,5 @@
 {
-  "name": "Deebot X11 Pro Support",
+  "name": "Deebot Model Support",
   "homeassistant": "2024.12.0",
   "render_readme": true,
   "zip_release": false

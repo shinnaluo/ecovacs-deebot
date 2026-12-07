@@ -1,19 +1,22 @@
-"""Constants for the Deebot X11 Pro Support integration."""
+"""Constants for Deebot Model Support."""
 
 from __future__ import annotations
 
-DOMAIN = "deebot_x11pro"
-NAME = "Deebot X11 Pro Support"
+DOMAIN = "deebot_model_support"
+NAME = "Deebot Model Support"
 
-#: Device class the robot reports in the Ecovacs account payload.
-#: DEEBOT X11 PRO OMNI reports ``a6hvwf`` (not ``a6hwf``).
+#: Default prefill in the config flow: the model this project started with.
 DEFAULT_DEVICE_CLASS = "a6hvwf"
 
 #: Integration that owns the vacuum entities and pulls in ``deebot-client``.
 ECOVACS_DOMAIN = "ecovacs"
 
+#: Optional file in the Home Assistant config directory, see ``class_map.py``.
+CLASS_MAP_FILE = "deebot_classes.json"
+
 CONF_DEVICE_CLASS = "device_class"
 CONF_PROFILE = "profile"
+CONF_AUTO_UNKNOWN = "auto_unknown"
 
 #: Let the integration pick the newest donor profile that is actually installed.
 PROFILE_AUTO = "auto"
