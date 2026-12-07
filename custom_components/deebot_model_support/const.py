@@ -1,9 +1,9 @@
-"""Constants for Deebot Model Support."""
+"""Constants for the Ecovacs Deebot integration."""
 
 from __future__ import annotations
 
 DOMAIN = "deebot_model_support"
-NAME = "Deebot Model Support"
+NAME = "Ecovacs Deebot"
 
 #: Default prefill in the config flow: the model this project started with.
 DEFAULT_DEVICE_CLASS = "a6hvwf"
