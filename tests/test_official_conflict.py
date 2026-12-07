@@ -121,7 +121,8 @@ def test_config_flow_aborts_on_the_official_account(component):
     flow = (component.__path__[0] + "/config_flow.py").replace("\\", "/")
     text = open(flow, encoding="utf-8").read()
     assert 'reason="official_in_use"' in text
-    assert "_abort_if_official_uses_account(" in text
-    # The check has to run before an entry is created, in both paths that can
-    # create one (the credentials step and the device-verification step).
-    assert text.count("_abort_if_official_uses_account(") == 3
+    # The check has to run before an entry is created: once per path that can
+    # get there - the credentials step, the device-verification step, and
+    # reconfigure when it switches to a different username. The fourth mention
+    # is the helper's own definition.
+    assert text.count("_abort_if_official_uses_account(") == 4

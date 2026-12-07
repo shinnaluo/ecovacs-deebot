@@ -71,3 +71,52 @@ def test_scan_reads_only_the_tail(tmp_path, component):
     path.write_text("noise\n" * 5000 + "\n" + LINE + "\n" + "x" * 400, encoding="utf-8")
     # Now the line is outside a 200 byte window from the end.
     assert _discovery().scan_log(path, limit=200) == []
+
+
+def test_scan_reads_the_rotated_file_too(tmp_path, component):
+    """After a restart the warning sits in the previous file, not the current one."""
+    (tmp_path / "homeassistant.log.1").write_text(LINE + "\n", encoding="utf-8")
+    (tmp_path / "homeassistant.log").write_text(
+        "2026-12-07 INFO [homeassistant.core] Starting Home Assistant\n",
+        encoding="utf-8",
+    )
+
+    found, used = _discovery().scan_logs(
+        [tmp_path / "homeassistant.log", tmp_path / "homeassistant.log.1"]
+    )
+
+    assert [item["device_class"] for item in found] == ["a6hvwf"]
+    assert used == ["homeassistant.log", "homeassistant.log.1"]
+
+
+def test_scan_merges_counts_across_files(tmp_path, component):
+    (tmp_path / "homeassistant.log.1").write_text(LINE + "\n", encoding="utf-8")
+    (tmp_path / "homeassistant.log").write_text(LINE + "\n" + LINE, encoding="utf-8")
+
+    found, _used = _discovery().scan_logs(
+        [tmp_path / "homeassistant.log", tmp_path / "homeassistant.log.1"]
+    )
+
+    assert found[0]["count"] == 3
+    assert found[0]["name"] == "X11 Pro Omni"
+
+
+def test_scan_skips_paths_it_cannot_read(tmp_path, component):
+    empty = tmp_path / "homeassistant.log.2"
+    empty.write_text("", encoding="utf-8")
+
+    found, used = _discovery().scan_logs(
+        [tmp_path / "absent.log", empty, tmp_path / "dir-that-does-not-exist"]
+    )
+
+    assert found == []
+    assert used == []
+
+
+def test_readable_logs_keeps_the_given_order(tmp_path, component):
+    first = tmp_path / "a.log"
+    second = tmp_path / "b.log"
+    first.write_text(LINE, encoding="utf-8")
+    second.write_text(LINE, encoding="utf-8")
+
+    assert _discovery().readable_logs([second, first]) == [second, first]

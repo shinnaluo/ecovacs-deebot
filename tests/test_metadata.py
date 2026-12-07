@@ -264,6 +264,23 @@ def test_abort_and_error_values_are_plain_strings():
                 assert isinstance(value, str), f"{language}: config.{block}.{key}"
 
 
+def test_reconfigure_edits_the_entry_in_place():
+    """Changing the country must not mean deleting the entry and its history."""
+    flow = (COMPONENT / "config_flow.py").read_text(encoding="utf-8")
+    assert "async def async_step_reconfigure(" in flow
+    assert "SOURCE_RECONFIGURE" in flow
+    assert "self._get_reconfigure_entry()" in flow
+    # Saving goes through the same update-and-reload path as reauth.
+    assert "data_updates=self._input" in flow
+
+    for language, data in {"strings.json": STRINGS, **TRANSLATIONS}.items():
+        step = data["config"]["step"].get("reconfigure")
+        assert step, f"{language}: config.step.reconfigure is missing"
+        assert step.get("title"), f"{language}: the reconfigure dialog has no title"
+        assert step.get("description"), f"{language}: nothing explains the fields"
+        assert set(step["data"]) == {"username", "password", "country"}
+
+
 def test_self_hosted_mode_is_gone():
     """2.1.0 dropped self-hosted instances: cloud only, no leftover surface."""
     const = (COMPONENT / "const.py").read_text(encoding="utf-8")

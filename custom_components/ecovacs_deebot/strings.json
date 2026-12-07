@@ -33,6 +33,15 @@
                 },
                 "description": "Enter the Ecovacs password for {username} to reconnect the integration.",
                 "title": "Re-authenticate"
+            },
+            "reconfigure": {
+                "data": {
+                    "country": "Country",
+                    "password": "New password (leave empty to keep it)",
+                    "username": "Username"
+                },
+                "description": "Change the account, the password or the country **without** creating a new entry: entities, history and automations stay untouched.\n\n**Country** picks the cloud region, and the wrong one gives an empty device list.\n\n**Password** - leave it empty to keep the current one.\n\nThe integration reloads when you save.",
+                "title": "Edit the account settings"
             }
         }
     },
@@ -499,7 +508,7 @@
             "name": "Get raw positions"
         },
         "scan_unknown_classes": {
-            "description": "Read homeassistant.log, find the \"not supported\" warnings and return the device names with their class ids. Nothing is changed.",
+            "description": "Read the \"not supported\" warnings out of the log - the current file, the rotated ones, and the file the logger actually writes to when it was moved. Returns the device names with their class ids. Nothing is changed.",
             "fields": {},
             "name": "Scan for unsupported classes"
         },

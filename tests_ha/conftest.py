@@ -15,6 +15,8 @@ from pathlib import Path
 
 import pytest
 
+from homeassistant.const import CONF_DEVICE_ID
+
 REPO_ROOT = Path(__file__).resolve().parents[1]
 
 
@@ -67,7 +69,9 @@ def fake_login(monkeypatch) -> Callable[..., None]:
 
         async def _async_set_input(self, user_input):
             self._input = user_input
-            self._device_id = "TESTDEVICE01"
+            # Mirrors get_client_device_id: an entry that already has one keeps
+            # it, so reconfigure does not look like a new client to Ecovacs.
+            self._device_id = user_input.get(CONF_DEVICE_ID, "TESTDEVICE01")
             self._authenticator = _FakeAuthenticator()
             return self._authenticator
 

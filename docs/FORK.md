@@ -23,7 +23,7 @@ vendor/ha_core_ecovacs/          home-assistant/core 2026.12.0 的原样快照
 
 custom_components/ecovacs_deebot/
   __init__.py         ← 改：注册服务、同步修复项、建控制器
-  config_flow.py      ← 改：加选项流（档位 / 自动接管开关）
+  config_flow.py      ← 改：加选项流（档位 / 自动接管开关）+ reconfigure（原地换账号/国家）
   const.py            ← 改：DOMAIN、class 映射文件名等
   controller.py       ← 改：把 not_supported 交给 adopt()
   diagnostics.py      ← 改：加 model_support 段
@@ -77,6 +77,19 @@ mqtt_infos = [*devices.mqtt, *adopted]
 而那是一个能读懂的错误，不是“设备凭空消失”。
 
 `skipped` 里每条都带原因（不是 MQTT、名字像割草机、档位模块缺失……），会进日志、进修复项、进诊断。
+
+## 上游没有的两块：reconfigure 与日志兜底
+
+上游 `ecovacs` 只有 user / reauth / 验证码三步。选错国家/地区时没有补救手段，只能删条目重建 ——
+这一删，实体 ID、长期统计和所有自动化引用一起没了。所以 `config_flow.py` 加了 reconfigure 流程：
+`async_step_reconfigure` 把账号、密码、国家合并进同一条目，`async_update_reload_and_abort` 原地保存并重载；
+国家变了就丢掉旧地区的访问令牌（按地区签发，留着只会在新节点上失败）；客户端设备 ID 保留，
+免得科沃斯把改了区的客户端当新设备、再要一次验证码。
+
+`scan_unknown_classes` 同理：上游把 warning 写进 `homeassistant.log`，但文件可能被挪走、被轮转成
+`.log.1`，重启后新文件里根本没有那条 —— 而这条 warning 是唯一能拿到未知 class 的地方（不登录）。
+`support_services.py` 于是先问日志处理器要它实际写的文件，再退到 `homeassistant.log` 与
+`.log.1..3`，`discovery.scan_logs` 合并计数并在返回里写明读了哪几个。
 
 ## 名称与许可
 

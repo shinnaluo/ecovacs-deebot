@@ -21,6 +21,7 @@ import voluptuous as vol
 
 from homeassistant.config_entries import (
     SOURCE_REAUTH,
+    SOURCE_RECONFIGURE,
     ConfigEntry,
     ConfigFlow,
     ConfigFlowResult,
@@ -199,10 +200,25 @@ class EcovacsConfigFlow(ConfigFlow, domain=DOMAIN):
     def _finish_flow(self) -> ConfigFlowResult:
         """Create or update the config entry."""
         self._input[CONF_DEVICE_ID] = self._device_id
-        if self._authenticator is not None and (
-            account := self._authenticator.account_credentials
-        ):
-            self._input[CONF_ACCOUNT_CREDENTIALS] = asdict(account)
+        credentials = (
+            asdict(account)
+            if self._authenticator is not None
+            and (account := self._authenticator.account_credentials)
+            else None
+        )
+        if credentials is not None:
+            self._input[CONF_ACCOUNT_CREDENTIALS] = credentials
+
+        if self.source == SOURCE_RECONFIGURE:
+            entry = self._get_reconfigure_entry()
+            if (
+                self._input.get(CONF_COUNTRY) != entry.data.get(CONF_COUNTRY)
+                and credentials is None
+            ):
+                # Access tokens belong to one region. Keeping a token from the
+                # old one would make every request fail after the switch.
+                self._input.pop(CONF_ACCOUNT_CREDENTIALS, None)
+            return self.async_update_reload_and_abort(entry, data_updates=self._input)
         if self.source == SOURCE_REAUTH:
             return self.async_update_reload_and_abort(
                 self._get_reauth_entry(), data_updates=self._input
@@ -223,6 +239,88 @@ class EcovacsConfigFlow(ConfigFlow, domain=DOMAIN):
         """
         self._input = {}
         return await self.async_step_auth()
+
+    def _abort_if_username_taken(
+        self, entry: ConfigEntry, username: str
+    ) -> ConfigFlowResult | None:
+        """Refuse a username another entry of this integration already runs."""
+        wanted = username.strip().lower()
+        for other in self.hass.config_entries.async_entries(DOMAIN):
+            if other.entry_id == entry.entry_id:
+                continue
+            if (other.data.get(CONF_USERNAME) or "").strip().lower() == wanted:
+                return self.async_abort(reason="already_configured")
+        return None
+
+    async def async_step_reconfigure(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        """Change the account, password or country without a new entry.
+
+        The usual reason is the wrong country: it picks the cloud region, and
+        the wrong one gives an empty device list. Re-adding the integration
+        instead would throw away the entities, their history and every
+        automation that points at them, so the entry is edited in place and
+        reloaded. The client device id is kept, so Ecovacs does not treat this
+        as a new device and ask for a verification code again.
+        """
+        entry = self._get_reconfigure_entry()
+        errors: dict[str, str] = {}
+
+        if user_input is not None:
+            merged = {**entry.data, **user_input}
+            if not merged.get(CONF_PASSWORD):
+                # A blank password means "keep the one that works".
+                merged[CONF_PASSWORD] = entry.data[CONF_PASSWORD]
+            username: str = merged[CONF_USERNAME]
+            if username != entry.data[CONF_USERNAME]:
+                if abort := self._abort_if_username_taken(entry, username):
+                    return abort
+                if abort := self._abort_if_official_uses_account(username):
+                    return abort
+            authenticator = await self._async_set_input(merged)
+            try:
+                errors = await _validate_input(
+                    self.hass, self._input, self._device_id, authenticator
+                )
+            except DeviceVerificationRequiredError:
+                errors = await self._async_request_device_verification_code(
+                    authenticator
+                )
+                if not errors:
+                    return await self.async_step_device_verification()
+            if not errors:
+                return self._finish_flow()
+
+        return self.async_show_form(
+            step_id="reconfigure",
+            data_schema=self.add_suggested_values_to_schema(
+                data_schema=probatio.Schema(
+                    {
+                        probatio.Required(CONF_USERNAME): selector.TextSelector(
+                            selector.TextSelectorConfig(
+                                type=selector.TextSelectorType.TEXT
+                            )
+                        ),
+                        probatio.Optional(CONF_PASSWORD): selector.TextSelector(
+                            selector.TextSelectorConfig(
+                                type=selector.TextSelectorType.PASSWORD
+                            )
+                        ),
+                        probatio.Required(CONF_COUNTRY): selector.CountrySelector(),
+                    }
+                ),
+                suggested_values={
+                    CONF_USERNAME: entry.data[CONF_USERNAME],
+                    CONF_COUNTRY: (
+                        entry.data.get(CONF_COUNTRY) or self.hass.config.country
+                    ),
+                },
+            ),
+            description_placeholders={"username": entry.data[CONF_USERNAME]},
+            errors=errors,
+            last_step=True,
+        )
 
     def _show_auth_form(
         self,

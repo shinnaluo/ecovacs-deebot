@@ -16,6 +16,7 @@ They are thin: parsing lives in :mod:`discovery`, file writing in
 from __future__ import annotations
 
 import logging
+from pathlib import Path
 
 import voluptuous as vol
 
@@ -40,7 +41,7 @@ from .const import (
 )
 from .controller import EcovacsController
 from .device_support import probe
-from .discovery import scan_log
+from .discovery import scan_logs
 from .profiles import PROFILES
 
 _LOGGER = logging.getLogger(__name__)
@@ -111,16 +112,43 @@ async def _async_unpin_class(hass: HomeAssistant, call: ServiceCall) -> None:
 async def _async_scan_unknown(
     hass: HomeAssistant, call: ServiceCall
 ) -> ServiceResponse:
-    found = await hass.async_add_executor_job(scan_log, hass.config.path(LOG_FILE))
+    found, used = await hass.async_add_executor_job(scan_logs, _log_candidates(hass))
     adopted = _adopted_classes(hass)
     return {
-        "log": LOG_FILE,
+        "log": used[0] if used else LOG_FILE,
+        "logs": used,
         "count": len(found),
         "classes": found,
         "already_adopted": [
             item["device_class"] for item in found if item["device_class"] in adopted
         ],
     }
+
+
+def _log_candidates(hass: HomeAssistant) -> list[Path]:
+    """Every file this process may be writing log lines to, most likely first.
+
+    A file handler is the honest source: it is where our warnings actually go,
+    whatever the filename. The default and rotated names come next, because
+    after a restart the warning that names the class is in the older file.
+    """
+    paths: list[Path] = []
+    for logger in (logging.getLogger(), logging.getLogger("homeassistant")):
+        for handler in logger.handlers:
+            if isinstance(handler, logging.FileHandler):
+                paths.append(Path(handler.baseFilename))
+
+    config_dir = Path(hass.config.config_dir)
+    paths.append(config_dir / LOG_FILE)
+    paths.extend(config_dir / f"{LOG_FILE}.{index}" for index in range(1, 4))
+
+    unique: list[Path] = []
+    seen: set[Path] = set()
+    for path in paths:
+        if path not in seen:
+            seen.add(path)
+            unique.append(path)
+    return unique
 
 
 async def _async_check_classes(

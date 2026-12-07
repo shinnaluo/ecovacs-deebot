@@ -12,6 +12,7 @@ Reading that back is the only place the class appears without a login, so
 
 from __future__ import annotations
 
+from collections.abc import Iterable
 import logging
 from pathlib import Path
 import re
@@ -67,3 +68,50 @@ def scan_log(path: Path | str, limit: int = TAIL_BYTES) -> list[dict[str, object
         _LOGGER.debug("Cannot read %s: %s", log_path, err)
         return []
     return parse_log(text)
+
+
+def readable_logs(paths: Iterable[Path | str]) -> list[Path]:
+    """Return every candidate that exists and is readable, in the given order."""
+    usable: list[Path] = []
+    for candidate in paths:
+        path = Path(candidate)
+        try:
+            if path.is_file() and path.stat().st_size:
+                usable.append(path)
+        except OSError as err:
+            _LOGGER.debug("Skipping %s: %s", path, err)
+    return usable
+
+
+def scan_logs(
+    paths: Iterable[Path | str], limit: int = TAIL_BYTES
+) -> tuple[list[dict[str, object]], list[str]]:
+    """Scan several log files and merge what they say about unknown classes.
+
+    Home Assistant may be told to write somewhere else than
+    ``homeassistant.log``, and the file is rotated on restart - the warning
+    that names the class can sit in any of them. Reading one hard-coded path
+    misses the case it was written for.
+
+    Returns the merged findings, most frequent first, and the files actually
+    read, so the caller can report where the answer came from.
+    """
+    merged: dict[str, dict[str, object]] = {}
+    used: list[str] = []
+
+    for path in readable_logs(paths):
+        used.append(path.name)
+        for item in scan_log(path, limit):
+            device_class = str(item["device_class"])
+            target = merged.setdefault(
+                device_class, {"device_class": device_class, "name": "", "count": 0}
+            )
+            target["count"] = int(target["count"]) + int(item["count"])
+            if not target["name"] and item["name"]:
+                target["name"] = item["name"]
+
+    found = sorted(
+        merged.values(),
+        key=lambda item: (-int(item["count"]), str(item["device_class"])),
+    )
+    return found, used
