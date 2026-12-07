@@ -1,5 +1,7 @@
 """Ecovacs sensor module."""
 
+from __future__ import annotations
+
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass, field, fields, replace
 from typing import Any, Self, override
@@ -36,7 +38,19 @@ from homeassistant.const import (
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 from homeassistant.helpers.icon import icon_for_battery_level
-from homeassistant.helpers.typing import StateType, Undefined
+from homeassistant.helpers.typing import StateType
+
+try:  # Home Assistant 2026.12 exposes the sentinel under this name
+    from homeassistant.helpers.typing import Undefined
+except ImportError:  # newer builds renamed or dropped it
+    try:
+        from homeassistant.helpers.typing import UNDEFINED as Undefined
+    except ImportError:  # pragma: no cover - last resort
+
+        class _UndefinedType:
+            """Sentinel meaning "this override is not set"."""
+
+        Undefined = _UndefinedType()
 
 from .const import LEGACY_SUPPORTED_LIFESPANS, SUPPORTED_LIFESPANS
 from .controller import EcovacsConfigEntry

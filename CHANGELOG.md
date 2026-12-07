@@ -1,5 +1,15 @@
 # Changelog
 
+## 2.0.1
+
+**修复**
+
+- 装不上（`ImportError: cannot import name 'Undefined' from 'homeassistant.helpers.typing'`）：
+  较新的核心把 `helpers.typing.Undefined` 改了名或挪走，`sensor.py` 的顶层导入直接炸掉，
+  整个条目 `Error setting up entry`。现在改成三级回退（`Undefined` → `UNDEFINED` → 自带哨兵），
+  并加 `from __future__ import annotations`，注解不再在运行时求值，注释里那个 `str | Undefined | None`
+  在哪种核心上都不会报错。
+
 ## 2.0.0
 
 **这是一次重写，不是升级。**之前的版本是官方 `ecovacs` 集成上的补丁（往

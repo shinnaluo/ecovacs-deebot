@@ -48,6 +48,7 @@ ADAPTED = {
     "controller.py",
     "diagnostics.py",
     "manifest.json",
+    "sensor.py",
     "services.yaml",
     "strings.json",
 }

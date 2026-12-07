@@ -35,7 +35,8 @@ custom_components/ecovacs_deebot/
   profiles.py         ← 新增：档位表
   class_map.py        ← 新增：deebot_classes.json 的读写
   discovery.py        ← 新增：从日志里捞不认识的 class
-  <其余 14 个文件>    ← 与上游逐字节一致
+  sensor.py           ← 改：`Undefined` 哨兵的版本兼容导入
+  <其余 13 个文件>    ← 与上游逐字节一致
 ```
 
 “与上游逐字节一致”不是口号：`scripts/sync_core.py --check` 会在 CI 里逐文件比对 sha256，
@@ -87,5 +88,5 @@ python scripts/sync_core.py --fetch --tag 2026.13.0 --write  # 刷新快照后�
 ```
 
 每周一的 `Upstream watch` 工作流跑 `--fetch`，有变化就开 issue（同一 tag 不重复开）。
-移植顺序建议：先 `--write` 刷新快照，`git diff` 看上游动了什么，把改动合并进我们改过的那 8 个文件，
+移植顺序建议：先 `--write` 刷新快照，`git diff` 看上游动了什么，把改动合并进我们改过的那 9 个文件，
 最后 `pytest -q && ruff check . && python scripts/sync_core.py --check`。
