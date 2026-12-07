@@ -190,7 +190,8 @@ HACS → ⋮ → **Custom repositories** → `https://github.com/shinnaluo/ecova
 ## 回归上游
 
 `upstream/` 里是可直接提 PR 的材料：`a6hvwf.py`（等价实现）、`make_symlink.py`（生成上游约定的
-一行软链接）、以及 PR 步骤与验证清单。上游合并发布后卸载本集成，**实体 ID 与历史数据都保留**。
+一行软链接）、`PR.md`（标题、正文模板、自检清单，复制即用），以及 PR 步骤与验证清单。
+上游合并发布后卸载本集成，**实体 ID 与历史数据都保留**。
 
 ## 已知限制
 
