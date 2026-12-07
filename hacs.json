@@ -1,5 +1,5 @@
 {
-  "name": "Deebot Model Support",
+  "name": "Ecovacs Deebot",
   "homeassistant": "2024.12.0",
   "render_readme": true,
   "zip_release": false
