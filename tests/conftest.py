@@ -25,7 +25,14 @@ COMPONENT_DIR = (
     Path(__file__).resolve().parents[1] / "custom_components" / "ecovacs_deebot"
 )
 PACKAGE = "ecovacs_deebot_under_test"
-MODULES = ("const", "profiles", "class_map", "discovery", "device_support")
+MODULES = (
+    "const",
+    "profiles",
+    "class_map",
+    "discovery",
+    "device_support",
+    "official",
+)
 DONORS = {"ilt3k8", "mxse7w"}
 
 MODELS = '''\

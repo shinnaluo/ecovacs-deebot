@@ -31,6 +31,7 @@ from .const import (
 )
 from .controller import EcovacsConfigEntry, EcovacsController
 from .device_support import ModelSupport
+from .official import OFFICIAL_DOMAIN, conflicting_accounts
 from .services import async_setup_services
 from .support_services import async_setup_support_services
 from .util import get_client_device_id
@@ -150,6 +151,32 @@ async def async_sync_issues(hass: HomeAssistant) -> None:
         ir.async_delete_issue(hass, DOMAIN, "class_map_invalid")
 
     _async_delete_stale_issues(hass, set(adopted), set(refused))
+    _async_sync_official_conflict(hass)
+
+
+def _async_sync_official_conflict(hass: HomeAssistant) -> None:
+    """Warn when the core component runs on the same account.
+
+    Both integrations log in, so the robots show up twice and the statistics
+    split. The entry is a warning, not a blocker: someone migrating is allowed
+    to have both for a few minutes.
+    """
+    accounts = conflicting_accounts(
+        hass.config_entries.async_entries(DOMAIN),
+        hass.config_entries.async_entries(OFFICIAL_DOMAIN),
+    )
+    if not accounts:
+        ir.async_delete_issue(hass, DOMAIN, "official_conflict")
+        return
+    ir.async_create_issue(
+        hass,
+        DOMAIN,
+        "official_conflict",
+        is_fixable=False,
+        severity=ir.IssueSeverity.WARNING,
+        translation_key="official_conflict",
+        translation_placeholders={"accounts": ", ".join(accounts)},
+    )
 
 
 def _async_delete_stale_issues(

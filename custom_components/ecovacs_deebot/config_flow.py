@@ -44,6 +44,7 @@ from .const import (
     DOMAIN,
     PROFILE_AUTO,
 )
+from .official import OFFICIAL_DOMAIN, official_entry_for
 from .profiles import PROFILES
 from .util import get_client_device_id
 
@@ -176,6 +177,25 @@ class EcovacsConfigFlow(ConfigFlow, domain=DOMAIN):
             return {"base": "unknown"}
         return {}
 
+    def _abort_if_official_uses_account(self, username: str) -> ConfigFlowResult | None:
+        """Refuse a second integration on an account the core one already runs.
+
+        Adding it anyway would double the entities and the cloud sessions, which
+        looks like a bug and is hard to trace back. Nothing of the core entry is
+        deleted or disabled here: the user removes it, so the way back stays open.
+        """
+        if self.source == SOURCE_REAUTH:
+            return None
+        entry = official_entry_for(
+            self.hass.config_entries.async_entries(OFFICIAL_DOMAIN), username
+        )
+        if entry is None:
+            return None
+        return self.async_abort(
+            reason="official_in_use",
+            description_placeholders={"username": entry.title or username},
+        )
+
     def _finish_flow(self) -> ConfigFlowResult:
         """Create or update the config entry."""
         self._input[CONF_DEVICE_ID] = self._device_id
@@ -258,6 +278,10 @@ class EcovacsConfigFlow(ConfigFlow, domain=DOMAIN):
                 if not errors:
                     return await self.async_step_device_verification()
             if not errors:
+                if abort := self._abort_if_official_uses_account(
+                    user_input[CONF_USERNAME]
+                ):
+                    return abort
                 return self._finish_flow()
 
         return self._show_auth_form(user_input, errors)
@@ -289,6 +313,10 @@ class EcovacsConfigFlow(ConfigFlow, domain=DOMAIN):
                     authenticator,
                 )
                 if not errors:
+                    if abort := self._abort_if_official_uses_account(
+                        self._input[CONF_USERNAME]
+                    ):
+                        return abort
                     return self._finish_flow()
                 if self.source == SOURCE_REAUTH:
                     return self._show_reauth_form(user_input=None, errors=errors)

@@ -1,7 +1,11 @@
 {
     "config": {
         "abort": {
-            "already_configured": "This account is already configured."
+            "already_configured": "This account is already configured.",
+            "official_in_use": {
+                "description": "`{username}` is in use by the built-in **Ecovacs** integration. Running both would create every entity twice and split the statistics.\n\nDelete (or disable) the built-in integration under Settings > Devices & services, then add this one again.",
+                "title": "The built-in Ecovacs integration already uses this account"
+            }
         },
         "error": {
             "cannot_connect": "Failed to connect",
@@ -424,6 +428,10 @@
         "model_refused": {
             "description": "This robot was left unsupported on purpose: {detail}\n\nIf it really is a vacuum, add `\"{device_class}\": \"auto\"` to `{file}` and reload, or turn on adoption in the integration options.",
             "title": "Model {device_class} is not supported yet"
+        },
+        "official_conflict": {
+            "description": "Both integrations are logged into the same Ecovacs account, so every robot appears twice and the long term statistics are split between two sets of entities.\n\nDelete or disable the built-in **Ecovacs** integration, or this one, and reload. This message disappears once only one is left.",
+            "title": "The built-in Ecovacs integration runs on {accounts}"
         }
     },
     "options": {

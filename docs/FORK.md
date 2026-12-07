@@ -36,6 +36,7 @@ custom_components/ecovacs_deebot/
   profiles.py         ← 新增：档位表
   class_map.py        ← 新增：deebot_classes.json 的读写
   discovery.py        ← 新增：从日志里捞不认识的 class
+  official.py         ← 新增：判断内置 ecovacs 集成是否占了同一账号（只读）
   sensor.py           ← 改：`Undefined` 哨兵的版本兼容导入
   <其余 13 个文件>    ← 与上游逐字节一致
 ```
