@@ -203,6 +203,18 @@ def test_chinese_dialogs_are_translated():
     assert not untranslated, "still English: " + ", ".join(untranslated)
 
 
+def test_abort_and_error_values_are_plain_strings():
+    """Hassfest rejects a ``title``/``description`` mapping under ``config.abort``.
+
+    Only ``issues`` takes objects; the abort and error blocks take a single
+    string, and getting it wrong fails CI instead of showing a broken dialog.
+    """
+    for language, data in {"strings.json": STRINGS, **TRANSLATIONS}.items():
+        for block in ("abort", "error"):
+            for key, value in data["config"].get(block, {}).items():
+                assert isinstance(value, str), f"{language}: config.{block}.{key}"
+
+
 def test_self_hosted_mode_is_gone():
     """2.1.0 dropped self-hosted instances: cloud only, no leftover surface."""
     const = (COMPONENT / "const.py").read_text(encoding="utf-8")

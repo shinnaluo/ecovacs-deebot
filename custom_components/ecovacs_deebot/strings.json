@@ -2,10 +2,7 @@
     "config": {
         "abort": {
             "already_configured": "This account is already configured.",
-            "official_in_use": {
-                "description": "`{username}` is in use by the built-in **Ecovacs** integration. Running both would create every entity twice and split the statistics.\n\nDelete (or disable) the built-in integration under Settings > Devices & services, then add this one again.",
-                "title": "The built-in Ecovacs integration already uses this account"
-            }
+            "official_in_use": "`{username}` is in use by the built-in **Ecovacs** integration. Running both would create every entity twice and split the statistics.\n\nDelete (or disable) the built-in integration under Settings > Devices & services, then add this one again."
         },
         "error": {
             "cannot_connect": "Failed to connect",

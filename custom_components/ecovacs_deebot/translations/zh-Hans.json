@@ -2,10 +2,7 @@
     "config": {
         "abort": {
             "already_configured": "该账号已配置，无需重复添加。",
-            "official_in_use": {
-                "description": "`{username}` 已被 Home Assistant 内置的 **Ecovacs** 集成占用。两个同时运行，每台设备都会出现两份实体，长期统计也会被拆成两条。\n\n请到「设置 → 设备与服务」里删除（或停用）内置的 Ecovacs 集成，再回来添加本集成。",
-                "title": "官方 Ecovacs 集成正在使用这个账号"
-            }
+            "official_in_use": "`{username}` 已被 Home Assistant 内置的 **Ecovacs** 集成占用。两个同时运行，每台设备都会出现两份实体，长期统计也会被拆成两条。\n\n请到「设置 → 设备与服务」里删除（或停用）内置的 Ecovacs 集成，再回来添加本集成。"
         },
         "error": {
             "cannot_connect": "无法连接服务器",

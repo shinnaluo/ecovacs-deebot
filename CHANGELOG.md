@@ -1,5 +1,15 @@
 # Changelog
 
+## 2.3.1
+
+**修复**
+
+- 2.3.0 的中止文案写成了 `{title, description}` 对象，而 `config.abort.*` 只接受字符串，
+  Hassfest 因此报 `Invalid strings.json ... value should be a string`。改回单条字符串，
+  并加测试卡住这一点（只有 `issues.*` 允许对象）。
+- `brand/logo.png` 从 1000×400 缩到 640×256：Hassfest 要求短边落在 128–256 之间，
+  之前每次 CI 都会多一条警告。
+
 ## 2.3.0
 
 **不再和官方集成抢同一个账号**
