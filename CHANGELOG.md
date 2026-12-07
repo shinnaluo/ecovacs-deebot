@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.1.1
+
+**修复**
+
+- 接管未知机型开启时，缺失的档位模块会被自建的 finder 误判为"存在"，导致
+  `get_device_info()` 回调解析、递归到 `RecursionError`。`profile_available()` 改为
+  直接用 `PathFinder` 查文件，绕过 `sys.meta_path`；缺失档位恢复为清晰的 `ProfileError`。
+- 配置流描述里的 `{'class': 'a6hvwf'}` 被 hassfest 当成占位符，导致 HA 校验失败。
+
 ## 1.1.0
 
 从"一个机型一个包"改成通用机型支持层。domain 由 `deebot_x11pro` 改为
