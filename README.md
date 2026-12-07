@@ -13,7 +13,7 @@
 
 ## 为什么需要它
 
-Home Assistant 2024.12 起，Ecovacs 集成移除了"未知机型兜底"，`deebot-client` 里查不到 class 就直接跳过设备：
+较新版本的 Ecovacs 集成已不再为未知 class 兜底：`deebot-client` 里查不到就直接跳过设备，只留一行日志：
 
 ```text
 Device "DEEBOT X11 PRO OMNI" not supported. Please add support for it to
@@ -150,7 +150,7 @@ async def get_static_device_info(class_):
 
 | 项目 | 要求 |
 | --- | --- |
-| Home Assistant | ≥ 2024.12（Ecovacs 移除兜底的版本） |
+| Home Assistant | ≥ 2024.12（用到 `OptionsFlowWithReload` 等 API） |
 | deebot-client | 18.x（`_DEVICES` / `_NOT_FOUND` 私有缓存；其它版本会降级为模块别名） |
 | Python | ≥ 3.12 |
 
