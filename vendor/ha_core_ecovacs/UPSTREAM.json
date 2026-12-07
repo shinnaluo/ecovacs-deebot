@@ -1,0 +1,95 @@
+{
+  "source": "home-assistant/core",
+  "path": "homeassistant/components/ecovacs",
+  "tag": "2026.12.0",
+  "files": {
+    "__init__.py": {
+      "sha256": "0f51a58573ec92a9418c0cfdb58eb86d35707684bff53f9e9897f8b83e0579c4",
+      "size": 2441
+    },
+    "binary_sensor.py": {
+      "sha256": "e9632ec2843c6099019ccf501f1a1202b94b4a6810942ab0882c34e60b5f3a0a",
+      "size": 3894
+    },
+    "button.py": {
+      "sha256": "9e9938a1398dd79bfd51c5de84204ff5a1267cae0e4ae2b3228ba6702198f902",
+      "size": 4707
+    },
+    "config_flow.py": {
+      "sha256": "6dc29d557a3aed4a173d50f210baf22e27c9c9b67a2c58ba6a283605c36c4b10",
+      "size": 15640
+    },
+    "const.py": {
+      "sha256": "9af8b3ae398efe83c66bb748becc4121ad794c8eb735900117259d1d8d817502",
+      "size": 1419
+    },
+    "controller.py": {
+      "sha256": "25a937456dda4fbd40ba37f37b85ecc02465b076a3618963f44a197fbc0c9914",
+      "size": 9530
+    },
+    "diagnostics.py": {
+      "sha256": "30752f96c56ba2279fedd149b72da3345f968391f5130a569f8acc1024ce716f",
+      "size": 1212
+    },
+    "entity.py": {
+      "sha256": "400a8255a2414e04956cc0ee4cae53aff32e2dd5817fa990acdab369b1985c55",
+      "size": 4910
+    },
+    "event.py": {
+      "sha256": "00333791e5dd2f8d2b2a27619fe687c69cfcff8167f73c64f04c6d89efc1e640",
+      "size": 2102
+    },
+    "icons.json": {
+      "sha256": "8ede9f472d500666a4cfac4cdd51016ca1120afe144423bb7f681a8c5e2acd47",
+      "size": 7228
+    },
+    "image.py": {
+      "sha256": "5bfb4beb3efdad06d8f793d616b20b74303acf0218232df9d45c081f1404a031",
+      "size": 2706
+    },
+    "lawn_mower.py": {
+      "sha256": "888c086a4980d66cd34f05b24a20c570ab6da86330f7967f3b3b27a7ebfe53c4",
+      "size": 3211
+    },
+    "manifest.json": {
+      "sha256": "4edc534d03b20c9e25e054bbc00256f1623ebe7dc2820ecfed0379d2a5e28b65",
+      "size": 471
+    },
+    "number.py": {
+      "sha256": "f2163cd49b04d4cef718fed514d0d845bd073a5f24ff65fb139900702b73d904",
+      "size": 5536
+    },
+    "select.py": {
+      "sha256": "2617904ea8a428925323a49df7ba4c73b640dbaa15eeca78dffe1108006f347a",
+      "size": 7865
+    },
+    "sensor.py": {
+      "sha256": "81c596020231cb91f372aaa1b5d16a053587a37501038a7993dc707a53ce9375",
+      "size": 15433
+    },
+    "services.py": {
+      "sha256": "7b1e3815adff7f1eb9f2950321800eedc6b85d683f6025c349354be4ec0e755b",
+      "size": 776
+    },
+    "services.yaml": {
+      "sha256": "e3f47bb3768e1a10687a05c890f8bfd1918e000504b41d7088d901f7f35a3ab8",
+      "size": 89
+    },
+    "strings.json": {
+      "sha256": "bbc33c982b09f79dfaa3161eb46adf0fbc25961cce49bc849feeebeebbeb27e4",
+      "size": 12499
+    },
+    "switch.py": {
+      "sha256": "b3ac8cbd14285c5050218591cdfe6e39395dd15234ebaa39c9d3f8a7b53e74b8",
+      "size": 6062
+    },
+    "util.py": {
+      "sha256": "d2778231d3059b1aa74c1f3bc782b0d37a8631d9cdb1a5c2cc27e730a70df4da",
+      "size": 1667
+    },
+    "vacuum.py": {
+      "sha256": "229b13ae473ca1dcdc42371aab9bc5b142f46f8134836a6c1b025f97a784b4c0",
+      "size": 18225
+    }
+  }
+}

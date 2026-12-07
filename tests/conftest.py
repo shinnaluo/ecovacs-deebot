@@ -1,71 +1,88 @@
 """Test fixtures.
 
 The component is normally imported by Home Assistant, which is not available in
-a plain unit-test run. We therefore load ``const``/``profiles``/``hardware`` and
-friends under a synthetic package so their relative imports resolve without
-pulling in ``homeassistant`` - the very point of keeping that layer HA-free.
+a plain unit-test run. We load only the Home Assistant-free layers
+(``const``/``profiles``/``class_map``/``discovery``/``device_support``) under a
+synthetic package so their relative imports resolve.
 
-``deebot-client`` is replaced by a stub that mirrors the real loader
-(deebot_client/hardware/__init__.py, 18.x) including its private caches.
+``deebot_client`` is replaced by a stub that keeps the shapes we depend on:
+``deebot_client.models`` dataclasses, the ``LifeSpan``/``StationAction`` members
+referenced by ``const``, and donor hardware modules with ``get_device_info()``.
+The stub has to exist *before* the component is imported, because ``const``
+imports from it at module level.
 """
 
 from __future__ import annotations
 
 import importlib
+from pathlib import Path
 import sys
 import types
-from pathlib import Path
 
 import pytest
 
 COMPONENT_DIR = (
-    Path(__file__).resolve().parents[1] / "custom_components" / "deebot_model_support"
+    Path(__file__).resolve().parents[1] / "custom_components" / "ecovacs_deebot"
 )
-PACKAGE = "x11pro_under_test"
+PACKAGE = "ecovacs_deebot_under_test"
+MODULES = ("const", "profiles", "class_map", "discovery", "device_support")
+DONORS = {"ilt3k8", "mxse7w"}
 
-HARDWARE_INIT = '''\
-"""Stub of deebot_client.hardware (real loader, minus logging)."""
+MODELS = '''\
+"""Stub of deebot_client.models."""
 
 from __future__ import annotations
 
-import asyncio
-import importlib
-
-_DEVICES: dict[str, object] = {}
-_NOT_FOUND: set[str] = set()
-
-
-async def get_static_device_info(class_):
-    if device := _DEVICES.get(class_):
-        return device
-    if class_ in _NOT_FOUND:
-        return None
-    try:
-        module = await asyncio.to_thread(
-            importlib.import_module, f"{__package__}.{class_}"
-        )
-    except ModuleNotFoundError:
-        _NOT_FOUND.add(class_)
-        return None
-    device = module.get_device_info()
-    _DEVICES[class_] = device
-    return device
-'''
-
-DONOR = '''\
-"""Stub donor module."""
-
 from dataclasses import dataclass
+from typing import Any
+
+ApiDeviceInfo = dict[str, Any]
 
 
 @dataclass(frozen=True)
 class StaticDeviceInfo:
     data_type: str
-    capabilities: dict
+    capabilities: Any
+
+
+@dataclass(frozen=True)
+class DeviceInfo:
+    api: dict[str, Any]
+    static: StaticDeviceInfo
+'''
+
+AUTO_MEMBERS = '''\
+"""Stub enum: any attribute resolves, so const can list every member."""
+
+from __future__ import annotations
+
+
+class _Members:
+    def __getattr__(self, name: str) -> str:
+        return name.lower()
+
+
+{name} = _Members()
+'''
+
+DONOR = '''\
+"""Stub donor module."""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+
+from deebot_client.models import StaticDeviceInfo
+
+
+@dataclass(frozen=True)
+class Capabilities:
+    module: str = "{module}"
+    device_type: str = "vacuum"
 
 
 def get_device_info():
-    return StaticDeviceInfo("json", {{"module": "{module}"}})
+    return StaticDeviceInfo("json", Capabilities())
 '''
 
 
@@ -74,51 +91,49 @@ def _write(path: Path, content: str) -> None:
     path.write_text(content, encoding="utf-8")
 
 
-@pytest.fixture
-def component():
-    """Import the HA-free layers of the component."""
-    if PACKAGE in sys.modules:
-        return sys.modules[PACKAGE]
-
-    package = types.ModuleType(PACKAGE)
-    package.__path__ = [str(COMPONENT_DIR)]
-    sys.modules[PACKAGE] = package
-
-    for name in ("const", "profiles", "hardware", "class_map", "finder", "discovery"):
-        importlib.import_module(f"{PACKAGE}.{name}")
-    return package
-
-
-@pytest.fixture
-def fake_client(tmp_path, monkeypatch, component):
-    """Install a stub ``deebot_client`` with the given donor modules."""
-    modules = {"ilt3k8", "mxse7w"}
-
-    root = tmp_path / "stub_site"
+def _install_stub(root: Path) -> None:
+    """Create a fake ``deebot_client`` package with donor hardware modules."""
     _write(root / "deebot_client" / "__init__.py", "")
-    _write(root / "deebot_client" / "hardware" / "__init__.py", HARDWARE_INIT)
-    for module in modules:
+    _write(root / "deebot_client" / "models.py", MODELS)
+    _write(
+        root / "deebot_client" / "commands.py",
+        AUTO_MEMBERS.format(name="StationAction"),
+    )
+    _write(root / "deebot_client" / "events.py", AUTO_MEMBERS.format(name="LifeSpan"))
+    _write(root / "deebot_client" / "hardware" / "__init__.py", "")
+    for module in DONORS:
         _write(
             root / "deebot_client" / "hardware" / f"{module}.py",
             DONOR.format(module=module),
         )
 
+
+@pytest.fixture
+def component(tmp_path, monkeypatch):
+    """Import the Home Assistant-free layers of the component."""
+    _install_stub(tmp_path / "stub_site")
     for key in [key for key in sys.modules if key.startswith("deebot_client")]:
         del sys.modules[key]
-
-    monkeypatch.syspath_prepend(str(root))
+    monkeypatch.syspath_prepend(str(tmp_path / "stub_site"))
     importlib.invalidate_caches()
 
-    # Registrations are process state; start every test from a clean slate.
-    hardware = sys.modules[f"{PACKAGE}.hardware"]
-    hardware._REGISTERED.clear()
+    package = types.ModuleType(PACKAGE)
+    package.__path__ = [str(COMPONENT_DIR)]
+    sys.modules[PACKAGE] = package
 
-    yield importlib.import_module("deebot_client.hardware")
+    for name in MODULES:
+        importlib.import_module(f"{PACKAGE}.{name}")
 
-    hardware._REGISTERED.clear()
-    finder = sys.modules.get(f"{PACKAGE}.finder")
-    if finder is not None:
-        finder.uninstall()
+    support = sys.modules[f"{PACKAGE}.device_support"]
+    support._INFO_CACHE.clear()
 
-    for key in [key for key in sys.modules if key.startswith("deebot_client")]:
-        del sys.modules[key]
+    yield package
+
+    support._INFO_CACHE.clear()
+    sys.modules.pop(f"{PACKAGE}.device_support", None)
+
+
+@pytest.fixture
+def fake_client(component):
+    """The stubbed ``deebot_client.hardware`` package."""
+    return importlib.import_module("deebot_client.hardware")

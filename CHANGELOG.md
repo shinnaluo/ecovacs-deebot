@@ -1,5 +1,39 @@
 # Changelog
 
+## 2.0.0
+
+**这是一次重写，不是升级。**之前的版本是官方 `ecovacs` 集成上的补丁（往
+`deebot_client.hardware._DEVICES` 写条目、清负缓存、meta path finder 接管未知 class）。
+现在本仓库**自己就是**那个集成：`homeassistant/components/ecovacs` 2026.12.0 的完整移植，
+加上一层机型支持。
+
+**破坏性变更**
+
+- 集成域名 `deebot_model_support` → **`ecovacs_deebot`**，显示名 `Ecovacs Deebot`。
+  旧条目不会被继承，需要在 HACS 卸载旧版后重新添加。
+- **必须删除官方「Ecovacs」集成**：两者都登录同一账号、都会建实体，同时启用会重复。
+  先删官方、再加本集成，`entity_id` 一般会重新拿到同名；长期统计会断档。
+- 配置条目从"一个 class 一条"变成**一个账号一条**，机型在选项里和 `deebot_classes.json` 里管。
+- 服务前缀改为 `ecovacs_deebot.*`：`pin_class` / `unpin_class` / `scan_unknown_classes` / `check_classes`
+  （`adopt_detected` 取消——自动接管已是默认行为）。
+- `deebot-client` 从"官方集成顺带装"变成**本集成自己的依赖**（`>=18.7.0,<19`）。
+
+**实现方式的变化**
+
+- 不再 monkeypatch：控制器拿到 `Devices.not_supported` 后，用公开类型 `DeviceInfo` /
+  `StaticDeviceInfo` 构造一个"借了能力表"的设备，交给正常的 MQTT 初始化流程。
+  升级库不会让改动静默失效。
+- 借用、跳过都写进「修复」：`model_adopted` / `model_refused` / `class_map_invalid`，
+  恢复正常自动消失。诊断文件新增 `model_support` 段。
+- 集成选项：默认档位 + 「自动接管未知机型」开关（默认开）；`GOAT` 命名的割草机永不被接管。
+- 移植来的 22 个文件里只有 8 个被改过，其余与上游逐字节一致；`scripts/sync_core.py --check`
+  在 CI 里用 sha256 守住这一点，`--fetch` 用来跟新版本。
+
+**许可**
+
+- 上游代码为 Apache-2.0，副本见 `vendor/ha_core_ecovacs/LICENSE`，来源与修改点写在 README 与
+  `docs/FORK.md`。
+
 ## 1.4.0
 
 **新增**

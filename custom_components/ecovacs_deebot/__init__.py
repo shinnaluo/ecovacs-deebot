@@ -1,0 +1,212 @@
+"""Ecovacs Deebot - a self-contained Ecovacs integration.
+
+The upstream ``ecovacs`` component only talks to models ``deebot-client``
+already knows. This integration is a copy of that component with one addition:
+a robot the library does not recognise is served from a borrowed capability
+table instead of being dropped (see :mod:`device_support`).
+
+Keeping the controller means the borrowing happens in the open - the library is
+never patched, and a robot that stops working says why.
+"""
+
+from __future__ import annotations
+
+import logging
+
+from sucks import VacBot
+
+from homeassistant.const import CONF_DEVICE_ID, Platform
+from homeassistant.core import HomeAssistant
+from homeassistant.helpers import config_validation as cv
+from homeassistant.helpers import issue_registry as ir
+from homeassistant.helpers.typing import ConfigType
+
+from .class_map import load_class_map
+from .const import (
+    CLASS_MAP_FILE,
+    CONF_ADOPT_UNKNOWN,
+    CONF_OVERRIDE_REST_URL,
+    CONF_PROFILE,
+    DOMAIN,
+    PROFILE_AUTO,
+)
+from .controller import EcovacsConfigEntry, EcovacsController
+from .device_support import ModelSupport
+from .services import async_setup_services
+from .support_services import async_setup_support_services
+from .util import get_client_device_id
+
+PLATFORMS = [
+    Platform.BINARY_SENSOR,
+    Platform.BUTTON,
+    Platform.EVENT,
+    Platform.IMAGE,
+    Platform.LAWN_MOWER,
+    Platform.NUMBER,
+    Platform.SELECT,
+    Platform.SENSOR,
+    Platform.SWITCH,
+    Platform.VACUUM,
+]
+
+CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)
+
+_LOGGER = logging.getLogger(__name__)
+
+
+async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
+    """Set up the component."""
+    async_setup_services(hass)
+    async_setup_support_services(hass)
+    return True
+
+
+async def async_support_for(
+    hass: HomeAssistant, entry: EcovacsConfigEntry
+) -> ModelSupport:
+    """Build the model-support settings from the file and the entry options."""
+    class_map = await hass.async_add_executor_job(
+        load_class_map, hass.config.path(CLASS_MAP_FILE)
+    )
+    for problem in class_map.errors:
+        _LOGGER.error("%s: %s", CLASS_MAP_FILE, problem)
+
+    options = entry.options
+    return ModelSupport(
+        default_profile=(
+            options.get(CONF_PROFILE) or class_map.default or PROFILE_AUTO
+        ),
+        adopt_unknown=bool(options.get(CONF_ADOPT_UNKNOWN, True)),
+        class_map=class_map,
+    )
+
+
+async def async_sync_issues(hass: HomeAssistant) -> None:
+    """Report every borrowed or refused device in the repair UI.
+
+    A warning in the log is invisible in practice. These entries are the only
+    place a user finds out that a robot runs on borrowed capabilities, and they
+    clear themselves: fix the class mapping and the entry disappears.
+    """
+    adopted: dict[str, str] = {}
+    refused: dict[str, list[str]] = {}
+    invalid: list[str] = []
+
+    for entry in hass.config_entries.async_entries(DOMAIN):
+        controller = entry.runtime_data
+        if not isinstance(controller, EcovacsController):
+            continue
+        support = controller.support
+        for device in controller.adopted:
+            adopted[device.api["class"]] = support.profile_for(device.api["class"])
+        for device, reason in controller.skipped:
+            refused.setdefault(str(device.get("class") or "unknown"), []).append(reason)
+        invalid.extend(support.class_map.errors)
+
+    for device_class, profile in adopted.items():
+        ir.async_create_issue(
+            hass,
+            DOMAIN,
+            f"model_adopted_{device_class}",
+            is_fixable=False,
+            severity=ir.IssueSeverity.WARNING,
+            translation_key="model_adopted",
+            translation_placeholders={
+                "device_class": device_class,
+                "profile": profile,
+                "file": CLASS_MAP_FILE,
+            },
+        )
+    for device_class, reasons in refused.items():
+        if device_class in adopted:
+            continue
+        ir.async_create_issue(
+            hass,
+            DOMAIN,
+            f"model_refused_{device_class}",
+            is_fixable=False,
+            severity=ir.IssueSeverity.WARNING,
+            translation_key="model_refused",
+            translation_placeholders={
+                "device_class": device_class,
+                "detail": "; ".join(dict.fromkeys(reasons)),
+                "file": CLASS_MAP_FILE,
+            },
+        )
+
+    if invalid:
+        ir.async_create_issue(
+            hass,
+            DOMAIN,
+            "class_map_invalid",
+            is_fixable=False,
+            severity=ir.IssueSeverity.ERROR,
+            translation_key="class_map_invalid",
+            translation_placeholders={
+                "file": CLASS_MAP_FILE,
+                "detail": "\n".join(dict.fromkeys(invalid)),
+            },
+        )
+    else:
+        ir.async_delete_issue(hass, DOMAIN, "class_map_invalid")
+
+    _async_delete_stale_issues(hass, set(adopted), set(refused))
+
+
+def _async_delete_stale_issues(
+    hass: HomeAssistant, adopted: set[str], refused: set[str]
+) -> None:
+    """Drop entries for classes that disappeared or got resolved."""
+    registry = ir.async_get(hass)
+    for domain, issue_id in list(registry.issues):
+        if domain != DOMAIN:
+            continue
+        if issue_id.startswith("model_adopted_"):
+            if issue_id.removeprefix("model_adopted_") not in adopted:
+                ir.async_delete_issue(hass, DOMAIN, issue_id)
+        elif issue_id.startswith("model_refused_"):
+            if issue_id.removeprefix("model_refused_") not in refused:
+                ir.async_delete_issue(hass, DOMAIN, issue_id)
+
+
+async def async_setup_entry(hass: HomeAssistant, entry: EcovacsConfigEntry) -> None:
+    """Set up this integration using UI."""
+    support = await async_support_for(hass, entry)
+    controller = EcovacsController(hass, entry, support)
+
+    entry.async_on_unload(controller.teardown)
+
+    await controller.initialize()
+
+    entry.runtime_data = controller
+
+    async def _async_wait_connect(device: VacBot) -> None:
+        await hass.async_add_executor_job(device.connect_and_wait_until_ready)
+
+    for device in controller.legacy_devices:
+        entry.async_create_background_task(
+            hass=hass,
+            target=_async_wait_connect(device),
+            name=f"{entry.title}_wait_connect_{device.vacuum['did']}",
+        )
+    await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
+    await async_sync_issues(hass)
+
+
+async def async_unload_entry(hass: HomeAssistant, entry: EcovacsConfigEntry) -> None:
+    """Unload config entry."""
+    await hass.config_entries.async_unload_platforms_or_raise(entry, PLATFORMS)
+
+
+async def async_migrate_entry(hass: HomeAssistant, entry: EcovacsConfigEntry) -> bool:
+    """Migrate an old entry."""
+    if entry.version == 1 and entry.minor_version < 2:
+        # Persist the client device ID, which was generated on every start before
+        rest_url = entry.data.get(CONF_OVERRIDE_REST_URL)
+        device_id = get_client_device_id(hass, rest_url is not None, entry.data)
+        hass.config_entries.async_update_entry(
+            entry,
+            data=entry.data | {CONF_DEVICE_ID: device_id},
+            minor_version=2,
+        )
+    return True

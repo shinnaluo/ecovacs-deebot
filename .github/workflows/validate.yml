@@ -44,17 +44,17 @@ jobs:
         with:
           python-version: "3.13"
       - run: python -m pip install --upgrade pip ruff
-      - run: ruff check custom_components tests upstream scripts overlay
-      - run: ruff format --check custom_components tests upstream scripts overlay
+      - run: ruff check .
+      - run: ruff format --check .
 
-  vendor:
-    name: Vendor
+  port:
+    name: Core port
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      # No network: this only re-hashes the committed tree against UPSTREAM.json
-      # and checks that every overlay file is present, verbatim.
-      - run: python scripts/sync_vendor.py --check
+      # No network: re-hashes the snapshot and checks that every file we did not
+      # mean to change is still byte-identical to home-assistant/core.
+      - run: python scripts/sync_core.py --check

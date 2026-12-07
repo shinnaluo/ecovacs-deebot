@@ -1,0 +1,64 @@
+pin_class:
+  name: Pin device class
+  description: >-
+    Write one device class into deebot_classes.json and reload the integration so
+    the model is served by the chosen donor profile right away.
+  fields:
+    device_class:
+      name: Device class
+      description: Class id from the "not supported" log line, e.g. a6hvwf.
+      required: true
+      example: a6hvwf
+      selector:
+        text:
+    profile:
+      name: Capability profile
+      description: >-
+        Which supported model to borrow capabilities from. auto takes the newest
+        donor the installed deebot-client actually ships.
+      default: auto
+      selector:
+        select:
+          options:
+            - auto
+            - x9_pro_omni
+            - t90_pro_omni
+            - x8_pro_omni
+            - x8_omni
+            - x5_pro_omni
+            - x2_omni
+
+unpin_class:
+  name: Unpin device class
+  description: >-
+    Remove one class from deebot_classes.json and reload. The robot falls back to
+    the profile from the options flow, or stops being set up when adoption is off.
+  fields:
+    device_class:
+      name: Device class
+      description: Class id to remove, e.g. a6hvwf.
+      required: true
+      example: a6hvwf
+      selector:
+        text:
+
+scan_unknown_classes:
+  name: Scan for unsupported classes
+  description: >-
+    Read homeassistant.log, find the "not supported" warnings and return the device
+    names with their class ids. Nothing is changed.
+  fields: {}
+
+check_classes:
+  name: Check class mapping
+  description: >-
+    Resolve the configured classes the way deebot-client does and report per class
+    whether a donor is available and which one it is. Use this after a Home
+    Assistant upgrade when a robot suddenly disappears.
+  fields:
+    device_class:
+      name: Device class
+      description: Optional. Check only this class instead of every configured one.
+      example: a6hvwf
+      selector:
+        text:

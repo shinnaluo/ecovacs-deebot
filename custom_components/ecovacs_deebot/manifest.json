@@ -1,0 +1,25 @@
+{
+  "domain": "ecovacs_deebot",
+  "name": "Ecovacs Deebot",
+  "codeowners": [
+    "@shinnaluo"
+  ],
+  "config_flow": true,
+  "connectivity": [
+    "cloud"
+  ],
+  "documentation": "https://github.com/shinnaluo/ecovacs-deebot",
+  "integration_type": "hub",
+  "iot_class": "cloud_push",
+  "issue_tracker": "https://github.com/shinnaluo/ecovacs-deebot/issues",
+  "loggers": [
+    "sleekxmppfs",
+    "sucks",
+    "deebot_client"
+  ],
+  "requirements": [
+    "py-sucks>=0.9.11",
+    "deebot-client>=18.7.0,<19"
+  ],
+  "version": "2.0.0"
+}

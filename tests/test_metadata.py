@@ -10,14 +10,14 @@ from __future__ import annotations
 
 import ast
 import json
+from pathlib import Path
 import re
 import sys
-from pathlib import Path
 
 from conftest import PACKAGE
 
 ROOT = Path(__file__).resolve().parents[1]
-COMPONENT = ROOT / "custom_components" / "deebot_model_support"
+COMPONENT = ROOT / "custom_components" / "ecovacs_deebot"
 MANIFEST = json.loads((COMPONENT / "manifest.json").read_text(encoding="utf-8"))
 STRINGS = json.loads((COMPONENT / "strings.json").read_text(encoding="utf-8"))
 TRANSLATIONS = {
@@ -136,7 +136,7 @@ def test_abort_and_error_reasons_have_text():
     known = (
         set(STRINGS["config"]["abort"])
         | set(STRINGS["config"]["error"])
-        | set(STRINGS["options"]["error"])
+        | set(STRINGS.get("options", {}).get("error", {}))
     )
     assert (reasons | aborts) <= known, sorted((reasons | aborts) - known)
 

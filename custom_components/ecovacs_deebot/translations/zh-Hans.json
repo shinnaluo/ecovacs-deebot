@@ -1,0 +1,480 @@
+{
+  "config": {
+    "abort": {
+      "already_configured": "This account is already configured."
+    },
+    "error": {
+      "cannot_connect": "Failed to connect",
+      "invalid_auth": "Invalid authentication",
+      "invalid_url": "URL 无效",
+      "invalid_url_schema_override_mqtt_url": "Invalid MQTT URL scheme.\nThe URL should start with `mqtt://` or `mqtts://`.",
+      "invalid_url_schema_override_rest_url": "Invalid REST URL scheme.\nThe URL should start with `http://` or `https://`.",
+      "invalid_verification_code": "验证码无效或已过期。",
+      "unknown": "Unexpected error"
+    },
+    "step": {
+      "auth": {
+        "data": {
+          "country": "Country",
+          "override_mqtt_url": "MQTT 地址",
+          "override_rest_url": "REST 地址",
+          "password": "Password",
+          "username": "Username",
+          "verify_mqtt_certificate": "校验 MQTT SSL 证书"
+        },
+        "data_description": {
+          "override_mqtt_url": "Enter the MQTT URL of your self-hosted instance including the scheme (mqtt/mqtts).",
+          "override_rest_url": "Enter the REST URL of your self-hosted instance including the scheme (http/https)."
+        }
+      },
+      "device_verification": {
+        "data": {
+          "verification_code": "验证码"
+        },
+        "description": "Enter the verification code Ecovacs sent to {username} to confirm Home Assistant as a trusted device."
+      },
+      "reauth_confirm": {
+        "data": {
+          "password": "Password"
+        },
+        "description": "Enter the Ecovacs password for {username} to reconnect the integration."
+      },
+      "user": {
+        "data": {
+          "mode": "模式"
+        },
+        "data_description": {
+          "mode": "选择连接科沃斯云的方式。不确定就选 **云**（走官方服务器）。"
+        }
+      }
+    }
+  },
+  "entity": {
+    "binary_sensor": {
+      "water_mop_attached": {
+        "name": "Mop attached"
+      }
+    },
+    "button": {
+      "relocate": {
+        "name": "Relocate"
+      },
+      "reset_lifespan_air_freshener": {
+        "name": "Reset air freshener lifespan"
+      },
+      "reset_lifespan_blade": {
+        "name": "Reset blade lifespan"
+      },
+      "reset_lifespan_brush": {
+        "name": "Reset main brush lifespan"
+      },
+      "reset_lifespan_cleaning_solution": {
+        "name": "Reset cleaning solution lifespan"
+      },
+      "reset_lifespan_dust_bag": {
+        "name": "Reset dust bag lifespan"
+      },
+      "reset_lifespan_dust_bucket": {
+        "name": "Reset dust bucket lifespan"
+      },
+      "reset_lifespan_dust_case_heap": {
+        "name": "Reset dust bin filter lifespan"
+      },
+      "reset_lifespan_dust_container_filter": {
+        "name": "Reset dust container filter lifespan"
+      },
+      "reset_lifespan_filter": {
+        "name": "Reset filter lifespan"
+      },
+      "reset_lifespan_hand_filter": {
+        "name": "Reset hand filter lifespan"
+      },
+      "reset_lifespan_heavy_duty_cleaning_solution": {
+        "name": "Reset heavy-duty cleaning solution lifespan"
+      },
+      "reset_lifespan_lens_brush": {
+        "name": "Reset lens brush lifespan"
+      },
+      "reset_lifespan_mop_washing_tray": {
+        "name": "Reset mop washing tray lifespan"
+      },
+      "reset_lifespan_round_mop": {
+        "name": "Reset round mop lifespan"
+      },
+      "reset_lifespan_sewage_box": {
+        "name": "Reset sewage box lifespan"
+      },
+      "reset_lifespan_side_brush": {
+        "name": "Reset side brush lifespan"
+      },
+      "reset_lifespan_station_filter": {
+        "name": "Reset station filter lifespan"
+      },
+      "reset_lifespan_strainer": {
+        "name": "Reset strainer lifespan"
+      },
+      "reset_lifespan_trimmer_brush": {
+        "name": "Reset edge trimmer brush lifespan"
+      },
+      "reset_lifespan_unit_care": {
+        "name": "Reset unit care lifespan"
+      },
+      "reset_lifespan_uv_sanitizer": {
+        "name": "Reset UV sanitizer lifespan"
+      },
+      "reset_lifespan_water_sink": {
+        "name": "Reset water sink lifespan"
+      },
+      "reset_lifespan_weed_rope": {
+        "name": "Reset edge trimmer line lifespan"
+      },
+      "station_action_clean_base": {
+        "name": "Clean base"
+      },
+      "station_action_dry_mop": {
+        "name": "Dry mop"
+      },
+      "station_action_empty_dustbin": {
+        "name": "Empty dustbin"
+      },
+      "station_action_wash_mop": {
+        "name": "Wash mop"
+      }
+    },
+    "event": {
+      "last_job": {
+        "name": "Last job",
+        "state_attributes": {
+          "event_type": {
+            "state": {
+              "finished": "Finished",
+              "finished_with_warnings": "Finished with warnings",
+              "manually_stopped": "Manually stopped"
+            }
+          }
+        }
+      }
+    },
+    "image": {
+      "map": {
+        "name": "Map"
+      }
+    },
+    "number": {
+      "clean_count": {
+        "name": "Clean count"
+      },
+      "cut_direction": {
+        "name": "Cut direction"
+      },
+      "mop_wash_interval": {
+        "name": "Mop wash interval"
+      },
+      "volume": {
+        "name": "Volume"
+      },
+      "water_amount": {
+        "name": "Water flow level"
+      }
+    },
+    "select": {
+      "active_map": {
+        "name": "Active map"
+      },
+      "auto_empty": {
+        "name": "Auto-empty frequency",
+        "state": {
+          "auto": "Auto",
+          "min_10": "10 minutes",
+          "min_15": "15 minutes",
+          "min_25": "25 minutes",
+          "smart": "Smart"
+        }
+      },
+      "efficiency_mode": {
+        "name": "Efficiency mode",
+        "state": {
+          "energy_efficient_mode": "Energy efficient",
+          "standard_mode": "Standard"
+        }
+      },
+      "water_amount": {
+        "name": "[%key:component::ecovacs::entity::number::water_amount::name%]",
+        "state": {
+          "high": "[%key:common::state::high%]",
+          "low": "[%key:common::state::low%]",
+          "medium": "[%key:common::state::medium%]",
+          "ultrahigh": "Ultrahigh"
+        }
+      },
+      "work_mode": {
+        "name": "Work mode",
+        "state": {
+          "mop": "Mop",
+          "mop_after_vacuum": "Mop after vacuum",
+          "vacuum": "Vacuum",
+          "vacuum_and_mop": "Vacuum & mop"
+        }
+      }
+    },
+    "sensor": {
+      "error": {
+        "name": "Error",
+        "state_attributes": {
+          "description": {
+            "name": "Description"
+          }
+        }
+      },
+      "lifespan_air_freshener": {
+        "name": "Air freshener lifespan"
+      },
+      "lifespan_blade": {
+        "name": "Blade lifespan"
+      },
+      "lifespan_brush": {
+        "name": "Main brush lifespan"
+      },
+      "lifespan_cleaning_solution": {
+        "name": "Cleaning solution lifespan"
+      },
+      "lifespan_dust_bag": {
+        "name": "Dust bag lifespan"
+      },
+      "lifespan_dust_bucket": {
+        "name": "Dust bucket lifespan"
+      },
+      "lifespan_dust_case_heap": {
+        "name": "Dust bin filter lifespan"
+      },
+      "lifespan_dust_container_filter": {
+        "name": "Dust container filter lifespan"
+      },
+      "lifespan_filter": {
+        "name": "Filter lifespan"
+      },
+      "lifespan_hand_filter": {
+        "name": "Hand filter lifespan"
+      },
+      "lifespan_heavy_duty_cleaning_solution": {
+        "name": "Heavy-duty cleaning solution lifespan"
+      },
+      "lifespan_lens_brush": {
+        "name": "Lens brush lifespan"
+      },
+      "lifespan_main_brush": {
+        "name": "[%key:component::ecovacs::entity::sensor::lifespan_brush::name%]"
+      },
+      "lifespan_mop_washing_tray": {
+        "name": "Mop washing tray lifespan"
+      },
+      "lifespan_round_mop": {
+        "name": "Round mop lifespan"
+      },
+      "lifespan_sewage_box": {
+        "name": "Sewage box lifespan"
+      },
+      "lifespan_side_brush": {
+        "name": "Side brush lifespan"
+      },
+      "lifespan_station_filter": {
+        "name": "Station filter lifespan"
+      },
+      "lifespan_strainer": {
+        "name": "Strainer lifespan"
+      },
+      "lifespan_trimmer_brush": {
+        "name": "Edge trimmer brush lifespan"
+      },
+      "lifespan_unit_care": {
+        "name": "Unit care lifespan"
+      },
+      "lifespan_uv_sanitizer": {
+        "name": "UV sanitizer lifespan"
+      },
+      "lifespan_water_sink": {
+        "name": "Water sink lifespan"
+      },
+      "lifespan_weed_rope": {
+        "name": "Edge trimmer line lifespan"
+      },
+      "network_ip": {
+        "name": "IP address"
+      },
+      "network_rssi": {
+        "name": "Wi-Fi RSSI"
+      },
+      "network_ssid": {
+        "name": "Wi-Fi SSID"
+      },
+      "station_state": {
+        "name": "Station state",
+        "state": {
+          "drying_mop": "Drying mop",
+          "emptying_dustbin": "Emptying dustbin",
+          "idle": "[%key:common::state::idle%]",
+          "washing_mop": "Washing mop"
+        }
+      },
+      "stats_area": {
+        "name": "Area cleaned"
+      },
+      "stats_area_mower": {
+        "name": "Area mowed"
+      },
+      "stats_time": {
+        "name": "Cleaning duration"
+      },
+      "stats_time_mower": {
+        "name": "Mowing duration"
+      },
+      "total_stats_area": {
+        "name": "Total area cleaned"
+      },
+      "total_stats_area_mower": {
+        "name": "Total area mowed"
+      },
+      "total_stats_cleanings": {
+        "name": "Total cleanings"
+      },
+      "total_stats_cleanings_mower": {
+        "name": "Total mowings"
+      },
+      "total_stats_time": {
+        "name": "Total cleaning duration"
+      },
+      "total_stats_time_mower": {
+        "name": "Total mowing duration"
+      }
+    },
+    "switch": {
+      "advanced_mode": {
+        "name": "Advanced mode"
+      },
+      "auto_empty": {
+        "name": "Auto-empty"
+      },
+      "border_spin": {
+        "name": "Border spin"
+      },
+      "border_switch": {
+        "name": "Border switch"
+      },
+      "carpet_auto_fan_boost": {
+        "name": "Carpet auto-boost suction"
+      },
+      "child_lock": {
+        "name": "Child lock"
+      },
+      "clean_preference": {
+        "name": "Clean preference"
+      },
+      "continuous_cleaning": {
+        "name": "Continuous cleaning"
+      },
+      "cross_map_border_warning": {
+        "name": "Cross map border warning"
+      },
+      "move_up_warning": {
+        "name": "Move up warning"
+      },
+      "safe_protect": {
+        "name": "Safe protect"
+      },
+      "true_detect": {
+        "name": "True detect"
+      }
+    },
+    "vacuum": {
+      "vacuum": {
+        "state_attributes": {
+          "fan_speed": {
+            "state": {
+              "max": "Max",
+              "max_plus": "Max+",
+              "normal": "[%key:common::state::normal%]",
+              "quiet": "Quiet"
+            }
+          },
+          "rooms": {
+            "name": "Rooms"
+          }
+        }
+      }
+    }
+  },
+  "exceptions": {
+    "device_verification_required": {
+      "message": "Device verification required"
+    },
+    "invalid_auth": {
+      "message": "Invalid credentials"
+    },
+    "setup_error": {
+      "message": "Error during setup"
+    },
+    "vacuum_raw_get_positions_not_supported": {
+      "message": "Retrieving the positions of the chargers and the device itself is not supported"
+    },
+    "vacuum_send_command_not_supported": {
+      "message": "The {command} command is not supported by {name}"
+    },
+    "vacuum_send_command_params_dict": {
+      "message": "Params must be a dictionary and not a list"
+    },
+    "vacuum_send_command_params_required": {
+      "message": "Params are required for the command: {command}"
+    }
+  },
+  "selector": {
+    "installation_mode": {
+      "options": {
+        "cloud": "Cloud",
+        "self_hosted": "Self-hosted"
+      }
+    },
+    "profile": {
+      "options": {
+        "auto": "自动（取当前库中最新的可用档位）",
+        "x9_pro_omni": "DEEBOT X9 PRO OMNI（最接近 X11 Pro）",
+        "t90_pro_omni": "DEEBOT T90 PRO OMNI",
+        "x8_pro_omni": "DEEBOT X8 PRO OMNI",
+        "x8_omni": "DEEBOT X8 OMNI",
+        "x5_pro_omni": "DEEBOT X5 PRO OMNI",
+        "x2_omni": "DEEBOT X2 OMNI（较老，能力项少）"
+      }
+    }
+  },
+  "services": {
+    "raw_get_positions": {
+      "description": "Retrieves a raw response containing the positions of the chargers and the device itself.",
+      "name": "Get raw positions"
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "机型支持",
+        "description": "`deebot-client` 不认识的机型，会借用一份能力表来工作。\n\n**能力档位** —— 借用哪个已支持机型的能力。`auto` 取当前安装的库中最新的可用档位。\n\n**自动接管未知机型** —— 关闭后，不认识的机型就直接不支持，不再借用。如果你有非扫地机的设备（例如 GOAT 割草机），请关闭。",
+        "data": {
+          "profile": "能力档位",
+          "adopt_unknown": "自动接管未知机型"
+        }
+      }
+    }
+  },
+  "issues": {
+    "model_adopted": {
+      "title": "机型 {device_class} 正在借用其他机型的能力",
+      "description": "`deebot-client` 没有 `{device_class}` 的能力表，本集成借用了档位 `{profile}` 的定义。\n\n实体能出来，但借用档位没有的功能会缺失，借用档位有而本机没有的功能可能被拒绝执行。\n\n如果发现缺项或异常，可在 `{file}` 里把它指向更接近的机型，或在集成选项里改档位。等 `deebot-client` 官方支持这个机型后，本条会自动消失。"
+    },
+    "model_refused": {
+      "title": "机型 {device_class} 暂不支持",
+      "description": "这台设备被有意跳过了：{detail}\n\n如果它确实是扫地机，请在 `{file}` 里加一行 `\"{device_class}\": \"auto\"` 后重载，或在集成选项里打开自动接管。"
+    },
+    "class_map_invalid": {
+      "title": "{file} 里有无法识别的配置",
+      "description": "以下条目被忽略了：\n\n{detail}"
+    }
+  }
+}

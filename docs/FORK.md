@@ -1,83 +1,91 @@
-# 维护模型：薄补丁 + 上游快照
+# 从“补丁”到“集成”：这个仓库是怎么来的
 
-这份文档回答三个问题：为什么不能整库接管、仓库里的 `vendor/` 到底干什么用、上游更新了怎么办。
+## 为什么要自己维护一份组件
 
-## 三条路，只有一条能走
+官方 `ecovacs` 组件只认 `deebot-client` 已经收录的机型。新机（例如 X11 PRO OMNI，class `a6hvwf`）
+不在库里，组件只会打一行 warning 然后跳过，用户拿到的是一个空设备列表。
 
-`deebot_client` 是 HA 官方 `ecovacs` 集成的依赖，改它的行为有三种做法：
+早期版本试图在**不改官方组件**的前提下解决：往 `deebot_client.hardware._DEVICES` 里写条目、
+清 `_NOT_FOUND` 负缓存、必要时用 meta path finder 接管未知 class。能跑，但有三个硬伤：
 
-| 做法 | 结果 |
-| --- | --- |
-| 运行时影子替换 `sys.modules['deebot_client']` | **不可靠**。HA 把所有集成（YAML 与 config entry）放在同一个 setup 阶段，按 `dependencies` 拓扑排序后并发启动；自定义组件无法保证排在 `ecovacs` 之前 import |
-| 自带整份 `deebot_client` + 自带实体层 | **做不到**，见下一节：库里有编译型原生扩展 |
-| 写进库的注册表缓存（本项目 v1.x 做法） | **可用且最省**。库的 `get_static_device_info()` 先查进程内 `_DEVICES` 缓存再查文件系统，写一条就够；上游收录后自动让位 |
+1. 私有接缝一旦改名，补丁静默失效，用户只看到设备消失；
+2. HACS 里装两个集成才能用一台机器人，配置和排错都要跨两个地方；
+3. 真正要修 UI、加诊断、加选项时，无处落脚——那些代码在官方组件里。
 
-## 为什么整库接管做不到
+所以改成现在这样：**把官方组件整体搬进来**，它成为本仓库的主体，机型支持层只是加在中间的一段逻辑。
 
-这是实测结论，不是推测：
-
-- 上游 sdist（`client.py-18.8.0.tar.gz`）里 **没有任何 `.so` / `.pyd`**，`deebot_client/rs/` 目录只有三个 `.pyi` 类型存根：`crypto.pyi`、`map.pyi`、`util.pyi`。
-- 真身是 `Cargo.toml` 里的 `crate-type = ["cdylib"]`，`src/lib.rs` 用 pyo3 注册 `rs` 模块（`crypto` / `map` / `util` 三个子模块）。地图那部分有 60 KB Rust：`map/mod.rs`(20 KB)、`points.rs`(14 KB)、`map_info.rs`(13 KB)、`background_image.rs`(8 KB)、`style.rs`(8 KB)，依赖 `image`/`png`/`svg`/`zstd`/`liblzma`；`crypto.rs` 依赖 `rsa`/`aes-gcm`/`p256`。
-- 这些模块在 **import 期**就被引用，不是可选加速：`authentication.py: from .rs.crypto import PublicKey`、`device.py: from .rs.map import PositionType`、`map.py: from .rs.map import MapData as MapDataRs`。
-- 库内部大量使用**绝对**自引用（`from deebot_client.events import ...`），所以副本必须占据顶层包名 `deebot_client` 才能跑，而顶层包名又被官方那一个占用——名字和原生扩展两条都堵死。
-
-要真接管，等价于：fork 上游 + 用 maturin 在 CI 里为每个平台编 abi3 wheel + 以同名包发到 PyPI（`deebot-client` 已被上游占用）。这不是 HACS 集成该承担的负担，也会把"支持一个新型号"变成"维护一份跨平台二进制"。所以这条路关闭。
-
-## 因此仓库里有两层，但职责不同
+## 目录结构
 
 ```text
-custom_components/deebot_model_support/   # 消费层：官方 ecovacs 集成 + 我们的运行时注入
-overlay/deebot_client/hardware/a6hvwf.py  # 我们的补丁：新机型的等价实现（软链接语义）
-vendor/deebot_client/                     # 上游快照：参照系，不分发、不参与运行
-vendor/UPSTREAM.json                      # 锁：tag / commit / 每文件 sha256 / overlay 清单
-scripts/sync_vendor.py                    # 快照生成与校验（CI 的 Vendor job）
-scripts/upstream_diff.py                  # 快照 vs 新 tag 的差异报告（人工按需跑）
+vendor/ha_core_ecovacs/          home-assistant/core 2026.12.0 的原样快照
+  UPSTREAM.json                  每个文件的 sha256 + tag
+  LICENSE                        Apache-2.0（上游许可）
+
+custom_components/ecovacs_deebot/
+  __init__.py         ← 改：注册服务、同步修复项、建控制器
+  config_flow.py      ← 改：加选项流（档位 / 自动接管开关）
+  const.py            ← 改：DOMAIN、class 映射文件名等
+  controller.py       ← 改：把 not_supported 交给 adopt()
+  diagnostics.py      ← 改：加 model_support 段
+  manifest.json       ← 改：域名、依赖、打包信息
+  services.yaml       ← 改：本项目自己的四个服务
+  strings.json        ← 改：选项流与修复项文案
+  device_support.py   ← 新增：借用能力表的决策与探测
+  support_services.py ← 新增：四个服务
+  profiles.py         ← 新增：档位表
+  class_map.py        ← 新增：deebot_classes.json 的读写
+  discovery.py        ← 新增：从日志里捞不认识的 class
+  <其余 14 个文件>    ← 与上游逐字节一致
 ```
 
-`vendor/` 的用途是三个具体问题，而不是"准备替换库"：
+“与上游逐字节一致”不是口号：`scripts/sync_core.py --check` 会在 CI 里逐文件比对 sha256，
+没有写在 `ADAPTED` 集合里的文件一旦被改动就失败。
 
-1. **写补丁时有据可查**：`a6hvwf` 借 `ilt3k8` 的能力表，到底借了哪些字段，直接翻快照，不用装一份库再猜。
-2. **上游一动就知道动了什么**：`upstream_diff.py` 只报我们真正消费的目录（`hardware/`、`commands/`、`events/`、`messages/`、`message.py`、`device.py`、`authentication.py`、`map.py`）。
-3. **盯两件会让我们失效的事**：上游是否已收录 `a6hvwf`（收录了就删补丁），以及 `hardware/__init__.py` 是否还暴露 `_DEVICES` / `_NOT_FOUND` / `get_static_device_info` 这套私有接缝。
+## 关键改动：借用发生在控制器里，而不是库里
 
-`overlay` 里放**文件**而不是 `.patch`：Windows 默认没有 `patch` 命令，且上游改行号不会让补丁失效。代价是同一文件被上游改动时会静默覆盖，所以每次同步都要看 `git diff vendor/`。
+上游把设备分成三堆：
 
-## 日常维护
+```python
+# deebot_client/api_client.py
+for device in api_devices.values():
+    case "eco-ng":
+        if static_device_info := await get_static_device_info(device["class"]):
+            mqtt.append(DeviceInfo(device, static_device_info))
+        else:
+            not_supported.append(device)
+```
 
-**上游发新版：**
+官方组件拿到 `not_supported` 只能打日志。我们拥有控制器，所以在这里多接一步：
+
+```python
+adopted, skipped = await self._hass.async_add_executor_job(
+    adopt, devices.not_supported, self._support
+)
+mqtt_infos = [*devices.mqtt, *adopted]
+```
+
+`adopt()` 只做一件事：给每个被拒绝的设备找一份能力表，构造成合法的 `DeviceInfo`。
+用到的都是 `deebot_client` 的公开类型（`ApiDeviceInfo`、`DeviceInfo`、`StaticDeviceInfo`），
+没有私有属性、没有缓存写入、没有 import hook。上游改内部结构时，我们最多丢一个档位模块，
+而那是一个能读懂的错误，不是“设备凭空消失”。
+
+`skipped` 里每条都带原因（不是 MQTT、名字像割草机、档位模块缺失……），会进日志、进修复项、进诊断。
+
+## 名称与许可
+
+- 组件域名是 `ecovacs_deebot`，显示名 `Ecovacs Deebot`。没有沿用 `ecovacs`：HACS 不允许自定义集成
+  覆盖核心集成，而且同名会让升级时的加载优先级变成一个谜。
+- 上游代码是 Apache-2.0。本仓库整体按 GPL-3.0-or-later 发布，`vendor/ha_core_ecovacs/LICENSE`
+  保留了 Apache-2.0 副本，`README.md` 末尾写明来源与修改点，满足 Apache-2.0 第 4 条的署名与变更说明要求。
+
+## 跟上游的节奏
 
 ```bash
-python scripts/upstream_diff.py                # 先看差异，不动仓库文件
-python scripts/sync_vendor.py --tag 18.9.0     # 下载 + 套 overlay + 重写锁
-python -m pytest -q                            # 本地测试
+python scripts/sync_core.py --check                          # 离线，CI 每次跑
+python scripts/sync_core.py --fetch                          # 联网，列出上游改动
+python scripts/sync_core.py --fetch --tag 2026.13.0 --write  # 刷新快照后手工移植
 ```
 
-`upstream_diff.py` 的三种"模型检查"结论对应三种动作：
-
-- `upstream NOW ships it -> drop the patch`：上游已收录，删掉 `overlay/` 对应文件与注册表项，本项目回到"零补丁"状态（这正是终局）
-- `still missing upstream, keep patching`：补丁仍需要，核对上游是否改了能力字段名
-- `never upstream, borrowed donor only`：纯借用机型，只作档位表用
-
-**自动盯梢**：`.github/workflows/upstream-watch.yml` 每周一跑一次 `upstream_diff.py --json --exit-code`，
-只有当"我们补丁的机型被上游收录 / 私有接缝变了 / 我们消费的文件有改动 / 出现新机型模块"时才开 issue，
-同一个 tag 不重复开。平时不看也不会有噪音。
-
-**自己加东西：**
-
-1. 新机型：`overlay/deebot_client/hardware/<class>.py` 写 `from .<donor> import get_device_info`，或在 `deebot_classes.json` 里指一个 profile（后者不用改代码）。
-2. 上游没实现的新指令/字段：改 `overlay/` 同名文件覆盖上游实现，并在 `custom_components` 里显式注入。
-3. `python scripts/sync_vendor.py --check` 再跑测试。
-
-**CI 拦三件事**（`.github/workflows/validate.yml` 的 `Vendor` job，不联网）：
-
-- 有人手改了 `vendor/` 的文件（哈希不符）
-- overlay 文件没有真正落到树里
-- 升了版本但锁没更新
-
-## 许可
-
-上游 `client.py` 是 GPL-3.0，本仓库同为 GPL-3.0，快照保留原许可证（`vendor/LICENSE.txt`）。`vendor/` 只是参照副本、不随集成分发，若将来随 HACS 发布源码副本，GPL 义务照样成立，届时不要移除许可证与版权头。
-
-## 这条路的天花板
-
-补丁层的边界是：**只借已有能力表，不能凭空造协议**。X11 PRO OMNI 若出现上游完全没实现的新指令（例如新的基站动作），注入解决不了，必须在上游 `commands/` 层加实现——那就是给上游提 PR 的活，材料已经备在 `upstream/PR.md`。这也是为什么不追求"整库接管"：真正的价值在把机型定义推回上游，而不是在本仓库里养一份库。
+每周一的 `Upstream watch` 工作流跑 `--fetch`，有变化就开 issue（同一 tag 不重复开）。
+移植顺序建议：先 `--write` 刷新快照，`git diff` 看上游动了什么，把改动合并进我们改过的那 8 个文件，
+最后 `pytest -q && ruff check . && python scripts/sync_core.py --check`。
