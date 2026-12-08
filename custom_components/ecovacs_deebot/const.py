@@ -11,6 +11,9 @@ CONF_VERIFICATION_CODE = "verification_code"
 
 #: File that maps a device class to the donor profile it borrows.
 CLASS_MAP_FILE = "deebot_classes.json"
+#: Stylesheet patch for the vacuum more-info dialog (see ``frontend/``).
+UI_JS_FILE = "ecovacs_deebot_ui.js"
+UI_JS_URL = f"/{DOMAIN}/{UI_JS_FILE}"
 CONF_PROFILE = "profile"
 CONF_ADOPT_UNKNOWN = "adopt_unknown"
 CONF_DEVICE_CLASS = "device_class"

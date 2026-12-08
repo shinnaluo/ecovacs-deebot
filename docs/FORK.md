@@ -38,6 +38,7 @@ custom_components/ecovacs_deebot/
   discovery.py        ← 新增：从日志里捞不认识的 class
   official.py         ← 新增：判断内置 ecovacs 集成是否占了同一账号（只读）
   repairs.py          ← 新增：修复卡的流程（一键接管被跳过的机型）
+  frontend/           ← 新增：`ecovacs_deebot_ui.js`，真空弹窗头部的排版补丁
   sensor.py           ← 改：`Undefined` 哨兵的版本兼容导入
   <其余 13 个文件>    ← 与上游逐字节一致
 
@@ -78,7 +79,7 @@ mqtt_infos = [*devices.mqtt, *adopted]
 
 `skipped` 里每条都带原因（不是 MQTT、名字像割草机、档位模块缺失……），会进日志、进修复项、进诊断。
 
-## 上游没有的两块：reconfigure 与日志兜底
+## 上游没有的三块：reconfigure、日志兜底、弹窗排版
 
 上游 `ecovacs` 只有 user / reauth / 验证码三步。选错国家/地区时没有补救手段，只能删条目重建 ——
 这一删，实体 ID、长期统计和所有自动化引用一起没了。所以 `config_flow.py` 加了 reconfigure 流程：
@@ -90,6 +91,15 @@ mqtt_infos = [*devices.mqtt, *adopted]
 `.log.1`，重启后新文件里根本没有那条 —— 而这条 warning 是唯一能拿到未知 class 的地方（不登录）。
 `support_services.py` 于是先问日志处理器要它实际写的文件，再退到 `homeassistant.log` 与
 `.log.1..3`，`discovery.scan_logs` 合并计数并在返回里写明读了哪几个。
+
+第三块是纯前端排版：真空弹窗头部用 36px 状态大字、行高 1.2 紧贴相对时间，电量又绝对定位在
+同一行右端。中文状态名是满格字形，会顶穿到时间那行；窄一些的弹窗上电量也压着时间。上游改的是
+前端仓库（`ha-more-info-state-header` 的 `.state` 与 `.time-row`），而我们只想在自己的仓库里解决，
+于是 `frontend/ecovacs_deebot_ui.js` 在启动时被注册成静态路径并作为前端模块加载：只用
+`customElements.whenDefined` 拿到那个组件、只在其 shadow root 里且**仅当它处在 `more-info-vacuum`
+内部**时追加一段样式表。组件改名就自动不再匹配，不会抛错，也不碰任何上游代码。
+
+## 名称与许可
 
 ## 名称与许可
 

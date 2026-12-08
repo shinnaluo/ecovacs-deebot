@@ -281,6 +281,36 @@ def test_reconfigure_edits_the_entry_in_place():
         assert set(step["data"]) == {"username", "password", "country"}
 
 
+def test_dialog_patch_ships_with_the_component():
+    """The Chinese header fix lives in this repository, not upstream.
+
+    The asset must be present, must only touch the vacuum dialog, and must be
+    servable: a registered static path plus an extra frontend module, which
+    only works when ``frontend``/``http`` are declared as dependencies.
+    """
+    const = (COMPONENT / "const.py").read_text(encoding="utf-8")
+    assert 'UI_JS_FILE = "ecovacs_deebot_ui.js"' in const
+    assert 'UI_JS_URL = f"/{DOMAIN}/{UI_JS_FILE}"' in const
+
+    asset = COMPONENT / "frontend" / "ecovacs_deebot_ui.js"
+    assert asset.is_file(), "the vacuum dialog patch asset is missing"
+    js = asset.read_text(encoding="utf-8")
+    assert 'const HOST_TAG = "ha-more-info-state-header"' in js
+    assert 'const DIALOG_TAG = "more-info-vacuum"' in js, (
+        "the patch must stay scoped to the vacuum dialog"
+    )
+    assert "adoptedStyleSheets" in js
+    assert "line-height" in js
+
+    init = (COMPONENT / "__init__.py").read_text(encoding="utf-8")
+    assert "add_extra_js_url" in init
+    assert "async_register_static_paths" in init
+    assert "UI_JS_URL" in init
+
+    deps = set(MANIFEST.get("dependencies", []))
+    assert {"frontend", "http"} <= deps, f"manifest dependencies: {sorted(deps)}"
+
+
 def test_self_hosted_mode_is_gone():
     """2.1.0 dropped self-hosted instances: cloud only, no leftover surface."""
     const = (COMPONENT / "const.py").read_text(encoding="utf-8")

@@ -12,6 +12,7 @@ never patched, and a robot that stops working says why.
 from __future__ import annotations
 
 import logging
+from pathlib import Path
 
 from sucks import VacBot
 
@@ -29,6 +30,8 @@ from .const import (
     CONF_PROFILE,
     DOMAIN,
     PROFILE_AUTO,
+    UI_JS_FILE,
+    UI_JS_URL,
 )
 from .controller import EcovacsConfigEntry, EcovacsController
 from .device_support import ModelSupport
@@ -60,7 +63,40 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
     """Set up the component."""
     async_setup_services(hass)
     async_setup_support_services(hass)
+    await _async_setup_dialog_patch(hass)
     return True
+
+
+async def _async_setup_dialog_patch(hass: HomeAssistant) -> None:
+    """Serve and load the small layout patch for the vacuum dialog.
+
+    The vacuum more-info header draws a 36px state line directly above the
+    "last changed" line, and pins the battery to that line's right edge. With
+    Chinese state names the glyphs fill the condensed line box and collide
+    with the time below; on some widths the battery lands on the time too.
+    The fix is a stylesheet we add to that component's shadow root, so it
+    lives in this repository and touches no upstream code.
+    """
+    try:
+        from homeassistant.components.frontend import add_extra_js_url
+        from homeassistant.components.http import StaticPathConfig
+    except ImportError:  # pragma: no cover - both are manifest dependencies
+        _LOGGER.debug("frontend/http unavailable, skipping the dialog patch")
+        return
+
+    asset = Path(__file__).with_name("frontend") / UI_JS_FILE
+    if not asset.is_file():
+        _LOGGER.warning("dialog patch asset is missing: %s", asset)
+        return
+
+    try:
+        await hass.http.async_register_static_paths(
+            [StaticPathConfig(UI_JS_URL, str(asset), False)]
+        )
+    except Exception:  # noqa: BLE001 - the path may already exist in-process
+        _LOGGER.debug("static path %s is already registered", UI_JS_URL)
+
+    add_extra_js_url(hass, UI_JS_URL)
 
 
 async def async_support_for(
