@@ -309,11 +309,14 @@ def test_dialog_patch_ships_with_the_component():
 
     # Soft registration on purpose: a headless install (and the test harness)
     # ships no frontend package, so a hard dependency would fail the whole
-    # integration instead of skipping the cosmetic patch.
+    # integration instead of skipping the cosmetic patch. ``after_dependencies``
+    # is what Hassfest asks for: ordering only, never a forced setup.
     deps = set(MANIFEST.get("dependencies", []))
     assert "frontend" not in deps, (
         "frontend must stay optional: headless installs have no hass_frontend"
     )
+    after = set(MANIFEST.get("after_dependencies", []))
+    assert {"frontend", "http"} <= after, f"after_dependencies: {sorted(after)}"
     assert "EVENT_HOMEASSISTANT_STARTED" in init, "no retry when setup outruns it"
 
 

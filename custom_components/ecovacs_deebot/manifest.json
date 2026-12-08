@@ -1,6 +1,10 @@
 {
   "domain": "ecovacs_deebot",
   "name": "Ecovacs Deebot",
+  "after_dependencies": [
+    "frontend",
+    "http"
+  ],
   "codeowners": [
     "@shinnaluo"
   ],
