@@ -29,6 +29,10 @@ from .const import (
     CONF_DEVICE_CLASS,
     CONF_PROFILE,
     DOMAIN,
+    ISSUE_ADOPTED_PREFIX,
+    ISSUE_CLASS_MAP_INVALID,
+    ISSUE_OFFICIAL_CONFLICT,
+    ISSUE_REFUSED_PREFIX,
     PROFILE_AUTO,
     UI_JS_FILE,
     UI_JS_URL,
@@ -173,7 +177,7 @@ async def async_sync_issues(hass: HomeAssistant) -> None:
         ir.async_create_issue(
             hass,
             DOMAIN,
-            f"model_adopted_{device_class}",
+            f"{ISSUE_ADOPTED_PREFIX}{device_class}",
             is_fixable=False,
             severity=ir.IssueSeverity.WARNING,
             translation_key="model_adopted",
@@ -190,7 +194,7 @@ async def async_sync_issues(hass: HomeAssistant) -> None:
         ir.async_create_issue(
             hass,
             DOMAIN,
-            f"model_refused_{device_class}",
+            f"{ISSUE_REFUSED_PREFIX}{device_class}",
             is_fixable=True,
             severity=ir.IssueSeverity.WARNING,
             translation_key="model_refused",
@@ -207,7 +211,7 @@ async def async_sync_issues(hass: HomeAssistant) -> None:
         ir.async_create_issue(
             hass,
             DOMAIN,
-            "class_map_invalid",
+            ISSUE_CLASS_MAP_INVALID,
             is_fixable=False,
             severity=ir.IssueSeverity.ERROR,
             translation_key="class_map_invalid",
@@ -217,7 +221,7 @@ async def async_sync_issues(hass: HomeAssistant) -> None:
             },
         )
     else:
-        ir.async_delete_issue(hass, DOMAIN, "class_map_invalid")
+        ir.async_delete_issue(hass, DOMAIN, ISSUE_CLASS_MAP_INVALID)
 
     _async_delete_stale_issues(hass, set(adopted), set(refused))
     _async_sync_official_conflict(hass)
@@ -235,12 +239,12 @@ def _async_sync_official_conflict(hass: HomeAssistant) -> None:
         hass.config_entries.async_entries(OFFICIAL_DOMAIN),
     )
     if not accounts:
-        ir.async_delete_issue(hass, DOMAIN, "official_conflict")
+        ir.async_delete_issue(hass, DOMAIN, ISSUE_OFFICIAL_CONFLICT)
         return
     ir.async_create_issue(
         hass,
         DOMAIN,
-        "official_conflict",
+        ISSUE_OFFICIAL_CONFLICT,
         is_fixable=False,
         severity=ir.IssueSeverity.WARNING,
         translation_key="official_conflict",
@@ -253,15 +257,16 @@ def _async_delete_stale_issues(
 ) -> None:
     """Drop entries for classes that disappeared or got resolved."""
     registry = ir.async_get(hass)
+    alive = {ISSUE_ADOPTED_PREFIX: adopted, ISSUE_REFUSED_PREFIX: refused}
     for domain, issue_id in list(registry.issues):
         if domain != DOMAIN:
             continue
-        if issue_id.startswith("model_adopted_"):
-            if issue_id.removeprefix("model_adopted_") not in adopted:
+        for prefix, classes in alive.items():
+            if not issue_id.startswith(prefix):
+                continue
+            if issue_id.removeprefix(prefix) not in classes:
                 ir.async_delete_issue(hass, DOMAIN, issue_id)
-        elif issue_id.startswith("model_refused_"):
-            if issue_id.removeprefix("model_refused_") not in refused:
-                ir.async_delete_issue(hass, DOMAIN, issue_id)
+                break
 
 
 async def async_setup_entry(hass: HomeAssistant, entry: EcovacsConfigEntry) -> None:

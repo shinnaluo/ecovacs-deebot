@@ -27,13 +27,12 @@ from .const import (
     CONF_DEVICE_CLASS,
     CONF_PROFILE,
     DOMAIN,
+    ISSUE_REFUSED_PREFIX,
     PROFILE_AUTO,
 )
 from .profiles import PROFILES
 
 _LOGGER = logging.getLogger(__name__)
-
-REFUSED_PREFIX = "model_refused_"
 
 
 async def async_create_fix_flow(
@@ -42,8 +41,8 @@ async def async_create_fix_flow(
     """Build the flow Home Assistant opens from the repair card."""
     data = data or {}
     device_class = data.get(CONF_DEVICE_CLASS)
-    if not device_class and issue_id.startswith(REFUSED_PREFIX):
-        device_class = issue_id.removeprefix(REFUSED_PREFIX)
+    if not device_class and issue_id.startswith(ISSUE_REFUSED_PREFIX):
+        device_class = issue_id.removeprefix(ISSUE_REFUSED_PREFIX)
     return AdoptModelFixFlow(
         issue_id,
         str(device_class or ""),

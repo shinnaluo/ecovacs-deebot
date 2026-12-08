@@ -20,6 +20,12 @@ CONF_DEVICE_CLASS = "device_class"
 LOG_FILE = "homeassistant.log"
 PROFILE_AUTO = "auto"
 
+#: Repair issue ids. One per device class, so they can be cleaned up by prefix.
+ISSUE_ADOPTED_PREFIX = "model_adopted_"
+ISSUE_REFUSED_PREFIX = "model_refused_"
+ISSUE_CLASS_MAP_INVALID = "class_map_invalid"
+ISSUE_OFFICIAL_CONFLICT = "official_conflict"
+
 SUPPORTED_LIFESPANS = (
     LifeSpan.AIR_FRESHENER,
     LifeSpan.BLADE,

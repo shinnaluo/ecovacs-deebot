@@ -1,5 +1,37 @@
 # Changelog
 
+## 2.6.1
+
+**先量了一遍，再只改真的那几处**
+
+- 运行期开销逐条查过：`device_info` 不在每次写状态的路径上（只在注册设备时读一次），
+  `_get_segments()` 只在房间/地图事件里跑，`extra_state_attributes` 的重建写在
+  `vacuum.py` 里 —— 那个文件与上游逐字节一致，为几十微秒去脱离上游不划算，没动。
+  结论：**本集成自己写的代码没有热点**，所以这一版是整理，不是性能大修。
+- 真正修掉的一处分配：前端补丁以前每开一次弹窗就 `new CSSStyleSheet()` 再把同一段 CSS
+  解析一遍。现在整页只建一张 sheet，所有弹窗共用（`adoptedStyleSheets` 允许跨 shadow
+  root 共享），同一段 CSS 只解析一次。
+
+**代码整理**
+
+- Ruff 规则从 6 组扩到 13 组（新增 `BLE`/`C4`/`PIE`/`RET`/`RUF`/`SIM`/`T20`），并补
+  `allowed-confusables`（中文标点是故意的）与两处 per-file ignore（`scripts/` 允许
+  print、`vacuum.py` 放行上游的可变类属性）。新报的问题全部修完。
+- `tests/test_official_conflict.py` 里的 `open(...).read()` 改成 `Path.read_text()`，
+  不再泄漏文件句柄。
+- `class_map`：`set_class` / `remove_class` 原先各写一遍「临时文件 + `os.replace`」，
+  现在共用 `_read_payload` / `_write_payload`；写入前先校验档位名（拼错档位不再写进
+  文件），class 名统一去空格、转小写。
+- `discovery`：候选条目改成 `TypedDict`，去掉散落的 `int(...)` / `str(...)` 转换。
+- 修复项的 id 前缀提到 `const.py`（`ISSUE_ADOPTED_PREFIX` / `ISSUE_REFUSED_PREFIX` /
+  `ISSUE_CLASS_MAP_INVALID` / `ISSUE_OFFICIAL_CONFLICT`），`__init__.py` 与 `repairs.py`
+  不再各写一份字面量。
+- `support_services`：两个服务原先各抄一段「写文件失败就报错」，合并成
+  `_async_write_class_map`。
+- `manifest.json` 的 `loggers` 补上本域（Hassfest 要求声明用到的 logger）。
+
+**测试**：66 → 69。新增三条：拼错的档位不许落到文件、class 名归一化、manifest 声明本域 logger。
+
 ## 2.6.0
 
 **弹窗里「已停靠」不再压住「26分钟前」**

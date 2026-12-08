@@ -59,7 +59,7 @@ def _get(url: str, token: str | None) -> dict:
     if token:
         headers["Authorization"] = f"token {token}"
     request = urllib.request.Request(url, headers=headers)
-    with urllib.request.urlopen(request, timeout=60) as response:  # noqa: S310
+    with urllib.request.urlopen(request, timeout=60) as response:
         payload = json.load(response)
     if not isinstance(payload, dict):
         raise ValueError(f"unexpected response for {url}")

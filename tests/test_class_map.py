@@ -114,6 +114,33 @@ def test_set_class_refuses_broken_file(tmp_path, component):
     assert path.read_text(encoding="utf-8") == "{broken"
 
 
+def test_set_class_refuses_unknown_profile(tmp_path, component):
+    """A typo must stop before the file, not inside it."""
+    path = tmp_path / "deebot_classes.json"
+    path.write_text('{"ab12cd": "auto"}', encoding="utf-8")
+
+    try:
+        _class_map().set_class(str(path), "a6hvwf", "no_such_profile")
+    except ValueError:
+        pass
+    else:  # pragma: no cover - the point is the raise
+        raise AssertionError("an unknown profile must not reach the file")
+
+    assert path.read_text(encoding="utf-8") == '{"ab12cd": "auto"}'
+
+
+def test_class_names_are_normalised(tmp_path, component):
+    """The file is hand-edited: surrounding case and spaces must not matter."""
+    path = tmp_path / "deebot_classes.json"
+
+    parsed = _class_map().set_class(str(path), "  A6HVWF ", "x9_pro_omni")
+    assert parsed.classes == {"a6hvwf": "x9_pro_omni"}
+    assert "A6HVWF" not in path.read_text(encoding="utf-8")
+
+    parsed = _class_map().remove_class(str(path), "A6HVWF")
+    assert parsed.classes == {}
+
+
 def test_remove_class_keeps_other_entries(tmp_path, component):
     path = tmp_path / "deebot_classes.json"
     path.write_text(

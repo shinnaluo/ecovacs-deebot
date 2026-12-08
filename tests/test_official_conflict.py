@@ -8,6 +8,7 @@ user's way back to the built-in integration.
 from __future__ import annotations
 
 from dataclasses import dataclass, field
+from pathlib import Path
 import sys
 
 from conftest import PACKAGE
@@ -110,16 +111,13 @@ def test_conflicting_accounts_is_deduplicated(official):
 
 def test_the_check_never_writes_to_the_other_integration(component):
     """A regression here could delete the user's only way back to the core one."""
-    component_dir = component.__path__[0]
-    source = (component_dir + "/official.py").replace("\\", "/")
-    text = open(source, encoding="utf-8").read()
+    text = Path(component.__path__[0], "official.py").read_text(encoding="utf-8")
     for forbidden in ("async_remove", "async_unload", "disabled_by =", "async_delete"):
         assert forbidden not in text, f"official.py must stay read-only: {forbidden}"
 
 
 def test_config_flow_aborts_on_the_official_account(component):
-    flow = (component.__path__[0] + "/config_flow.py").replace("\\", "/")
-    text = open(flow, encoding="utf-8").read()
+    text = Path(component.__path__[0], "config_flow.py").read_text(encoding="utf-8")
     assert 'reason="official_in_use"' in text
     # The check has to run before an entry is created: once per path that can
     # get there - the credentials step, the device-verification step, and

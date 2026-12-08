@@ -29,6 +29,9 @@ from .profiles import PROFILES
 
 DEFAULT_KEY = "default"
 
+#: Error text listing the profiles a user may write, built once at import.
+KNOWN_PROFILES = ", ".join([PROFILE_AUTO, *PROFILES])
+
 
 @dataclass(frozen=True, slots=True)
 class ClassMap:
@@ -72,8 +75,9 @@ def parse_class_map(raw: Any) -> ClassMap:
             continue
         profile = value.strip()
         if not _valid_profile(profile):
-            known = ", ".join([PROFILE_AUTO, *PROFILES])
-            errors.append(f"{key}: unknown profile {profile!r} (known: {known})")
+            errors.append(
+                f"{key}: unknown profile {profile!r} (known: {KNOWN_PROFILES})"
+            )
             continue
         if key == DEFAULT_KEY:
             default = profile
@@ -97,6 +101,33 @@ def load_class_map(path: str) -> ClassMap:
     return parse_class_map(raw)
 
 
+def _read_payload(path: str) -> dict[str, Any]:
+    """Read the JSON object stored in ``path``.
+
+    Blocking. Raises ``OSError``/``ValueError``: the callers below write the
+    file back, so a payload they cannot understand must stop them instead of
+    being replaced by a half-empty one.
+    """
+    with open(path, encoding="utf-8") as file_handle:
+        raw = json.load(file_handle)
+    if not isinstance(raw, dict):
+        raise ValueError("root value must be a JSON object")
+    return raw
+
+
+def _write_payload(path: str, payload: dict[str, Any]) -> None:
+    """Replace ``path`` atomically with ``payload``.
+
+    Blocking. The JSON is written to a sibling first and then swapped in with
+    ``os.replace``, so a crash halfway through cannot leave the user with a
+    truncated mapping file.
+    """
+    tmp_path = f"{path}.tmp"
+    with open(tmp_path, "w", encoding="utf-8", newline="\n") as file_handle:
+        file_handle.write(json.dumps(payload, indent=2, ensure_ascii=False) + "\n")
+    os.replace(tmp_path, path)
+
+
 def set_class(path: str, device_class: str, profile: str) -> ClassMap:
     """Add or update one class in ``path``, leaving other keys untouched.
 
@@ -104,22 +135,16 @@ def set_class(path: str, device_class: str, profile: str) -> ClassMap:
     caller can turn the failure into a visible service error instead of writing
     a half-broken file over the user's own entries.
     """
-    existing: dict[str, Any] = {}
-    if os.path.isfile(path):
-        with open(path, encoding="utf-8") as file_handle:
-            raw = json.load(file_handle)
-        if not isinstance(raw, dict):
-            raise ValueError("root value must be a JSON object")
-        existing = raw
+    device_class = device_class.strip().lower()
+    profile = profile.strip()
+    if not _valid_profile(profile):
+        raise ValueError(f"unknown profile {profile!r} (known: {KNOWN_PROFILES})")
 
-    existing[device_class] = profile
+    payload = _read_payload(path) if os.path.isfile(path) else {}
+    payload[device_class] = profile
+    _write_payload(path, payload)
 
-    tmp_path = f"{path}.tmp"
-    with open(tmp_path, "w", encoding="utf-8", newline="\n") as file_handle:
-        file_handle.write(json.dumps(existing, indent=2, ensure_ascii=False) + "\n")
-    os.replace(tmp_path, path)
-
-    return parse_class_map(existing)
+    return parse_class_map(payload)
 
 
 def remove_class(path: str, device_class: str) -> ClassMap:
@@ -131,16 +156,8 @@ def remove_class(path: str, device_class: str) -> ClassMap:
     if not os.path.isfile(path):
         return ClassMap()
 
-    with open(path, encoding="utf-8") as file_handle:
-        raw = json.load(file_handle)
-    if not isinstance(raw, dict):
-        raise ValueError("root value must be a JSON object")
+    payload = _read_payload(path)
+    payload.pop(device_class.strip().lower(), None)
+    _write_payload(path, payload)
 
-    raw.pop(device_class, None)
-
-    tmp_path = f"{path}.tmp"
-    with open(tmp_path, "w", encoding="utf-8", newline="\n") as file_handle:
-        file_handle.write(json.dumps(raw, indent=2, ensure_ascii=False) + "\n")
-    os.replace(tmp_path, path)
-
-    return parse_class_map(raw)
+    return parse_class_map(payload)

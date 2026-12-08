@@ -15,8 +15,11 @@ They are thin: parsing lives in :mod:`discovery`, file writing in
 
 from __future__ import annotations
 
+from collections.abc import Callable
+from functools import partial
 import logging
 from pathlib import Path
+from typing import Any
 
 import voluptuous as vol
 
@@ -77,34 +80,48 @@ async def _async_reload(hass: HomeAssistant) -> None:
         await hass.config_entries.async_reload(entry.entry_id)
 
 
-async def _async_write(hass: HomeAssistant, device_class: str, profile: str) -> None:
+async def _async_write_class_map(
+    hass: HomeAssistant,
+    mutate: Callable[..., Any],
+    *args: str,
+    hint: str,
+) -> None:
+    """Run one file mutation in the executor, turning failures into a service error.
+
+    ``hint`` says what did *not* happen, because that is what the user needs to
+    know before trying again.
+    """
     path = hass.config.path(CLASS_MAP_FILE)
     try:
-        await hass.async_add_executor_job(set_class, path, device_class, profile)
+        await hass.async_add_executor_job(partial(mutate, path, *args))
     except (OSError, ValueError) as err:
         raise HomeAssistantError(
-            f"Could not write {CLASS_MAP_FILE}: {err}. Fix the file by hand and "
-            "try again - nothing was overwritten."
+            f"Could not write {CLASS_MAP_FILE}: {err}. {hint}"
         ) from err
 
 
 async def _async_pin_class(hass: HomeAssistant, call: ServiceCall) -> None:
     device_class: str = call.data[CONF_DEVICE_CLASS]
     profile: str = call.data[CONF_PROFILE]
-    await _async_write(hass, device_class, profile)
+    await _async_write_class_map(
+        hass,
+        set_class,
+        device_class,
+        profile,
+        hint="Fix the file by hand and try again - nothing was overwritten.",
+    )
     _LOGGER.info("Pinned %s to profile %s", device_class, profile)
     await _async_reload(hass)
 
 
 async def _async_unpin_class(hass: HomeAssistant, call: ServiceCall) -> None:
     device_class: str = call.data[CONF_DEVICE_CLASS]
-    path = hass.config.path(CLASS_MAP_FILE)
-    try:
-        await hass.async_add_executor_job(remove_class, path, device_class)
-    except (OSError, ValueError) as err:
-        raise HomeAssistantError(
-            f"Could not write {CLASS_MAP_FILE}: {err}. Nothing was changed."
-        ) from err
+    await _async_write_class_map(
+        hass,
+        remove_class,
+        device_class,
+        hint="Nothing was changed.",
+    )
     _LOGGER.info("Removed %s from %s", device_class, CLASS_MAP_FILE)
     await _async_reload(hass)
 

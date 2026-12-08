@@ -183,7 +183,7 @@ def adopt(
         except ProfileUnavailable as err:
             skipped.append((device, str(err)))
             continue
-        except Exception as err:  # noqa: BLE001 - a broken donor must not abort setup
+        except Exception as err:  # a broken donor must not abort setup
             _LOGGER.exception("Borrowing capabilities for %s failed", device_class)
             skipped.append((device, f"{type(err).__name__}: {err}"))
             continue

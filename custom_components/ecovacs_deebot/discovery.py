@@ -16,6 +16,7 @@ from collections.abc import Iterable
 import logging
 from pathlib import Path
 import re
+from typing import TypedDict
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -24,6 +25,14 @@ TAIL_BYTES = 2 * 1024 * 1024
 
 _NOT_SUPPORTED = re.compile(r'Device "(?P<name>[^"]+)" not supported')
 _DEVICE_CLASS = re.compile(r"'class':\s*'(?P<device_class>[a-z0-9]{4,32})'")
+
+
+class Candidate(TypedDict):
+    """One device class found in a log, and how often it was named."""
+
+    device_class: str
+    name: str
+    count: int
 
 
 def _tail(path: Path, limit: int) -> str:
@@ -35,9 +44,9 @@ def _tail(path: Path, limit: int) -> str:
         return file_handle.read().decode("utf-8", errors="replace")
 
 
-def parse_log(text: str) -> list[dict[str, object]]:
+def parse_log(text: str) -> list[Candidate]:
     """Extract unsupported classes from log text, most frequent first."""
-    found: dict[str, dict[str, object]] = {}
+    found: dict[str, Candidate] = {}
 
     for line in text.splitlines():
         if "not supported" not in line:
@@ -49,17 +58,17 @@ def parse_log(text: str) -> list[dict[str, object]]:
         entry = found.setdefault(
             device_class, {"device_class": device_class, "name": "", "count": 0}
         )
-        entry["count"] = int(entry["count"]) + 1
+        entry["count"] += 1
         name = _NOT_SUPPORTED.search(line)
         if name is not None:
             entry["name"] = name.group("name")
 
     return sorted(
-        found.values(), key=lambda item: (-int(item["count"]), item["device_class"])
+        found.values(), key=lambda item: (-item["count"], item["device_class"])
     )
 
 
-def scan_log(path: Path | str, limit: int = TAIL_BYTES) -> list[dict[str, object]]:
+def scan_log(path: Path | str, limit: int = TAIL_BYTES) -> list[Candidate]:
     """Scan ``homeassistant.log``; returns an empty list when it is unreadable."""
     log_path = Path(path)
     try:
@@ -85,7 +94,7 @@ def readable_logs(paths: Iterable[Path | str]) -> list[Path]:
 
 def scan_logs(
     paths: Iterable[Path | str], limit: int = TAIL_BYTES
-) -> tuple[list[dict[str, object]], list[str]]:
+) -> tuple[list[Candidate], list[str]]:
     """Scan several log files and merge what they say about unknown classes.
 
     Home Assistant may be told to write somewhere else than
@@ -96,22 +105,22 @@ def scan_logs(
     Returns the merged findings, most frequent first, and the files actually
     read, so the caller can report where the answer came from.
     """
-    merged: dict[str, dict[str, object]] = {}
+    merged: dict[str, Candidate] = {}
     used: list[str] = []
 
     for path in readable_logs(paths):
         used.append(path.name)
         for item in scan_log(path, limit):
-            device_class = str(item["device_class"])
+            device_class = item["device_class"]
             target = merged.setdefault(
                 device_class, {"device_class": device_class, "name": "", "count": 0}
             )
-            target["count"] = int(target["count"]) + int(item["count"])
+            target["count"] += item["count"]
             if not target["name"] and item["name"]:
                 target["name"] = item["name"]
 
     found = sorted(
         merged.values(),
-        key=lambda item: (-int(item["count"]), str(item["device_class"])),
+        key=lambda item: (-item["count"], item["device_class"]),
     )
     return found, used

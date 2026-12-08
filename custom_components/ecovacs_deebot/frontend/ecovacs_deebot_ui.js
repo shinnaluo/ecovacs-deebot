@@ -50,19 +50,33 @@ const insideVacuumDialog = (element) => {
   return false;
 };
 
+/*
+ * One parsed stylesheet for every dialog. `adoptedStyleSheets` accepts the
+ * same sheet in many shadow roots, so sharing it means the CSS is parsed once
+ * per page instead of once per dialog that opens.
+ */
+let sharedSheet;
+
+const adoptableSheet = () => {
+  if (sharedSheet === undefined) {
+    try {
+      sharedSheet = new CSSStyleSheet();
+      sharedSheet.replaceSync(FIX_CSS);
+    } catch (err) {
+      // Constructable stylesheets unsupported: mark it and fall back to <style>.
+      sharedSheet = null;
+    }
+  }
+  return sharedSheet;
+};
+
 const inject = (root) => {
   if (root.__ecovacsDeebotLayoutFix) return;
   root.__ecovacsDeebotLayoutFix = true;
 
-  if ("adoptedStyleSheets" in root) {
-    try {
-      const sheet = new CSSStyleSheet();
-      sheet.replaceSync(FIX_CSS);
-      root.adoptedStyleSheets = [...root.adoptedStyleSheets, sheet];
-      return;
-    } catch (err) {
-      // Constructable stylesheets unsupported: fall back to a <style> node.
-    }
+  if (adoptableSheet()) {
+    root.adoptedStyleSheets = [...root.adoptedStyleSheets, sharedSheet];
+    return;
   }
 
   const style = document.createElement("style");

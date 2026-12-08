@@ -301,6 +301,10 @@ def test_dialog_patch_ships_with_the_component():
     )
     assert "adoptedStyleSheets" in js
     assert "line-height" in js
+    # One parsed sheet shared by every dialog, and one injection per shadow root:
+    # a new sheet per dialog would re-parse the same CSS on every open.
+    assert "let sharedSheet" in js, "the stylesheet must be shared, not per dialog"
+    assert "__ecovacsDeebotLayoutFix" in js, "a shadow root must be patched once"
 
     init = (COMPONENT / "__init__.py").read_text(encoding="utf-8")
     assert "add_extra_js_url" in init
@@ -318,6 +322,11 @@ def test_dialog_patch_ships_with_the_component():
     after = set(MANIFEST.get("after_dependencies", []))
     assert {"frontend", "http"} <= after, f"after_dependencies: {sorted(after)}"
     assert "EVENT_HOMEASSISTANT_STARTED" in init, "no retry when setup outruns it"
+
+
+def test_manifest_declares_our_own_logger():
+    """Hassfest checks the loggers list; our warnings must count as ours."""
+    assert "ecovacs_deebot" in MANIFEST["loggers"]
 
 
 def test_self_hosted_mode_is_gone():

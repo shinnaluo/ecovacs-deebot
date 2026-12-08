@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "ecovacs-deebot"
-version = "2.6.0"
+version = "2.6.1"
 description = "Home Assistant: support Ecovacs Deebot device classes that deebot-client does not ship yet"
 readme = "README.md"
 requires-python = ">=3.12"
@@ -22,7 +22,18 @@ line-length = 88
 exclude = ["vendor", "**/*.md"]
 
 [tool.ruff.lint]
-select = ["E", "F", "I", "UP", "B", "ASYNC"]
+# ASYNC alone is not enough for a component that is ported from core: the
+# ported files must stay byte-identical (`scripts/sync_core.py --check`), so
+# the lint gate has to catch the things a reviewer would otherwise flag by hand.
+select = ["E", "F", "I", "UP", "B", "ASYNC", "BLE", "C4", "PIE", "RET", "RUF", "SIM", "T20"]
+# Chinese punctuation is intentional in the user-facing text and docstrings.
+allowed-confusables = ["，", "：", "；", "（", "）", "、", "“", "”", "！", "？", "《", "》", "…", "－", "～"]
+
+[tool.ruff.lint.per-file-ignores]
+# CLI helper: stdout is its interface.
+"scripts/*.py" = ["T201"]
+# Verbatim copy of home-assistant/core; the mutable class default is upstream's.
+"custom_components/ecovacs_deebot/vacuum.py" = ["RUF012"]
 
 [tool.ruff.lint.isort]
 # Home Assistant is the first-party package of the code we ported; without these
