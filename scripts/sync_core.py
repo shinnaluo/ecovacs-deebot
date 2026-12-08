@@ -51,6 +51,9 @@ ADAPTED = {
     "sensor.py",
     "services.yaml",
     "strings.json",
+    # Per-state-write attribute cache (rooms only change with a RoomsEvent), and
+    # the ``params`` check for spot/custom area, which used to be unreachable.
+    "vacuum.py",
 }
 
 

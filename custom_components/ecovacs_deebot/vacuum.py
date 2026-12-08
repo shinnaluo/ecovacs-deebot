@@ -29,6 +29,7 @@ from homeassistant.exceptions import ServiceValidationError
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 from homeassistant.util import slugify
 
+from .attributes import ATTR_ROOMS, RoomsAttributesCache
 from .const import DOMAIN
 from .controller import EcovacsConfigEntry
 from .entity import EcovacsEntity, EcovacsLegacyEntity
@@ -36,6 +37,9 @@ from .util import get_name_key
 
 _LOGGER = logging.getLogger(__name__)
 _SEGMENTS_SEPARATOR = "_"
+
+#: Commands that take an area payload; they must carry ``params``.
+_AREA_COMMANDS = ("spot_area", "custom_area")
 
 ATTR_ERROR = "error"
 
@@ -207,8 +211,6 @@ _STATE_TO_VACUUM_STATE = {
     State.PAUSED: VacuumActivity.PAUSED,
 }
 
-_ATTR_ROOMS = "rooms"
-
 
 class EcovacsVacuum(
     EcovacsEntity[Capabilities],
@@ -216,7 +218,7 @@ class EcovacsVacuum(
 ):
     """Ecovacs vacuum."""
 
-    _unrecorded_attributes = frozenset({_ATTR_ROOMS})
+    _unrecorded_attributes = frozenset({ATTR_ROOMS})
 
     _attr_supported_features = (
         VacuumEntityFeature.PAUSE
@@ -239,6 +241,8 @@ class EcovacsVacuum(
         self._room_event: RoomsEvent | None = None
         self._maps: dict[str, Map] = {}
         self._clean_count = 1
+        # Rooms only change with a new RoomsEvent; the attribute is rebuilt then.
+        self._rooms = RoomsAttributesCache(slugify)
 
         if fan_speed := self._capability.fan_speed:
             self._attr_supported_features |= VacuumEntityFeature.FAN_SPEED
@@ -292,30 +296,18 @@ class EcovacsVacuum(
 
     @property
     @override
-    def extra_state_attributes(self) -> Mapping[str, Any] | None:
-        """Return entity specific state attributes.
+    def extra_state_attributes(self) -> Mapping[str, Any]:
+        """Return the room ids, keyed by snake_case room name.
 
-        Implemented by platform classes. Convention for attribute names
-        is lowercase snake_case.
+        Home Assistant reads these attributes on every state write, which during
+        a cleaning run is many times per second. The rooms themselves only change
+        with a new ``RoomsEvent``, so the mapping is cached against the event that
+        produced it and only the outer wrapper is built here.
         """
-        rooms: dict[str, Any] = {}
         if self._room_event is None:
-            return rooms
-
-        for room in self._room_event.rooms:
-            # convert room name to snake_case to meet the convention
-            room_name = slugify(room.name)
-            room_values = rooms.get(room_name)
-            if room_values is None:
-                rooms[room_name] = room.id
-            elif isinstance(room_values, list):
-                room_values.append(room.id)
-            else:
-                # Convert from int to list
-                rooms[room_name] = [room_values, room.id]
-
+            return {}
         return {
-            _ATTR_ROOMS: rooms,
+            ATTR_ROOMS: self._rooms.rooms_for(self._room_event, self._room_event.rooms)
         }
 
     @override
@@ -364,15 +356,15 @@ class EcovacsVacuum(
     ) -> None:
         """Send a command to a vacuum cleaner."""
         _LOGGER.debug("async_send_command %s with %s", command, params)
-        if params is None:
-            params = {}
-        elif isinstance(params, list):
+        if isinstance(params, list):
             raise ServiceValidationError(
                 translation_domain=DOMAIN,
                 translation_key="vacuum_send_command_params_dict",
             )
 
-        if command in ["spot_area", "custom_area"]:
+        if command in _AREA_COMMANDS:
+            # The area commands cannot guess a target: a missing payload has to be
+            # an error, not a ``KeyError`` from ``params["rooms"]``.
             if params is None:
                 raise ServiceValidationError(
                     translation_domain=DOMAIN,
@@ -396,7 +388,7 @@ class EcovacsVacuum(
                         params.get("cleanings", 1),
                     )
                 )
-            elif command == "custom_area":
+            else:
                 await self._device.execute_command(
                     self._capability.clean.action.area(
                         CleanMode.CUSTOM_AREA,
@@ -406,7 +398,7 @@ class EcovacsVacuum(
                 )
         else:
             await self._device.execute_command(
-                self._capability.custom.set(command, params)
+                self._capability.custom.set(command, params or {})
             )
 
     async def async_raw_get_positions(

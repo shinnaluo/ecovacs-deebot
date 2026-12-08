@@ -39,8 +39,10 @@ custom_components/ecovacs_deebot/
   official.py         ← 新增：判断内置 ecovacs 集成是否占了同一账号（只读）
   repairs.py          ← 新增：修复卡的流程（一键接管被跳过的机型）
   frontend/           ← 新增：`ecovacs_deebot_ui.js`，真空弹窗头部的排版补丁
+  attributes.py       ← 新增：房间属性的缓存（按 RoomsEvent 复用，不在每次写状态时重建）
   sensor.py           ← 改：`Undefined` 哨兵的版本兼容导入
-  <其余 13 个文件>    ← 与上游逐字节一致
+  vacuum.py           ← 改：房间属性走缓存；`spot_area`/`custom_area` 缺 params 时真的报错
+  <其余 12 个文件>    ← 与上游逐字节一致
 
 tests/                单元测试：deebot-client 用 stub 顶替，不需要真的 Home Assistant
 tests_ha/             集成测试：跑在真的 Home Assistant 上，CI 里单独一个 job

@@ -154,8 +154,9 @@ action: ecovacs_deebot.check_classes
 本集成跟着 `home-assistant/core` 的 `ecovacs` 组件走。仓库里有两份东西：
 
 - `vendor/ha_core_ecovacs/`：该组件的**原样快照**，永不修改，`UPSTREAM.json` 记录每个文件的 sha256；
-- `custom_components/ecovacs_deebot/`：我们要发布的版本，只有 9 个文件是被改过的
-  （domain、选项流、借用接线、诊断、打包、sensor 的哨兵兼容），其余与上游逐字节一致。
+- `custom_components/ecovacs_deebot/`：我们要发布的版本，只有 10 个文件是被改过的
+  （domain、选项流、借用接线、诊断、打包、sensor 的哨兵兼容、vacuum 的房间属性缓存），
+  其余与上游逐字节一致。
 
 ```bash
 python scripts/sync_core.py --check     # 离线校验：快照没被动、未标注的文件没漂移

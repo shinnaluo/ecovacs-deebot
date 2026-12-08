@@ -324,6 +324,28 @@ def test_dialog_patch_ships_with_the_component():
     assert "EVENT_HOMEASSISTANT_STARTED" in init, "no retry when setup outruns it"
 
 
+def test_vacuum_rooms_attribute_is_cached_between_writes():
+    """Rebuilding the room map per state write is the one real repeated cost."""
+    vacuum = (COMPONENT / "vacuum.py").read_text(encoding="utf-8")
+    assert "RoomsAttributesCache(slugify)" in vacuum, "the cache is not wired in"
+    assert "self._rooms.rooms_for(self._room_event" in vacuum, (
+        "extra_state_attributes must go through the cache"
+    )
+    # Adapting a verbatim upstream file is only allowed when it is declared as
+    # such, otherwise ``sync_core.py --check`` fails the CI.
+    sync = (ROOT / "scripts" / "sync_core.py").read_text(encoding="utf-8")
+    assert '"vacuum.py"' in sync, "vacuum.py must be listed in ADAPTED"
+
+
+def test_send_command_requires_params_for_area_commands():
+    """The check used to be unreachable: params were normalised to {} first."""
+    vacuum = (COMPONENT / "vacuum.py").read_text(encoding="utf-8")
+    assert "if params is None:" in vacuum
+    assert '"vacuum_send_command_params_required"' in vacuum
+    # Normalising before the check would make the error impossible again.
+    assert "if params is None:\n            params = {}" not in vacuum
+
+
 def test_manifest_declares_our_own_logger():
     """Hassfest checks the loggers list; our warnings must count as ours."""
     assert "ecovacs_deebot" in MANIFEST["loggers"]

@@ -32,6 +32,7 @@ MODULES = (
     "discovery",
     "device_support",
     "official",
+    "attributes",
 )
 DONORS = {"ilt3k8", "mxse7w"}
 
