@@ -97,7 +97,8 @@ mqtt_infos = [*devices.mqtt, *adopted]
 前端仓库（`ha-more-info-state-header` 的 `.state` 与 `.time-row`），而我们只想在自己的仓库里解决，
 于是 `frontend/ecovacs_deebot_ui.js` 在启动时被注册成静态路径并作为前端模块加载：只用
 `customElements.whenDefined` 拿到那个组件、只在其 shadow root 里且**仅当它处在 `more-info-vacuum`
-内部**时追加一段样式表。组件改名就自动不再匹配，不会抛错，也不碰任何上游代码。
+内部**时追加一段样式表。组件改名就自动不再匹配，不会抛错，也不碰任何上游代码。注册是软的：
+没有前端包（无头安装、测试环境）就静默跳过，绝不因此让集成起不来。
 
 ## 名称与许可
 

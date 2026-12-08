@@ -8,10 +8,6 @@
   "connectivity": [
     "cloud"
   ],
-  "dependencies": [
-    "frontend",
-    "http"
-  ],
   "documentation": "https://github.com/shinnaluo/ecovacs-deebot",
   "integration_type": "hub",
   "iot_class": "cloud_push",

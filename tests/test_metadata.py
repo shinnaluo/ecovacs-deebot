@@ -307,8 +307,14 @@ def test_dialog_patch_ships_with_the_component():
     assert "async_register_static_paths" in init
     assert "UI_JS_URL" in init
 
+    # Soft registration on purpose: a headless install (and the test harness)
+    # ships no frontend package, so a hard dependency would fail the whole
+    # integration instead of skipping the cosmetic patch.
     deps = set(MANIFEST.get("dependencies", []))
-    assert {"frontend", "http"} <= deps, f"manifest dependencies: {sorted(deps)}"
+    assert "frontend" not in deps, (
+        "frontend must stay optional: headless installs have no hass_frontend"
+    )
+    assert "EVENT_HOMEASSISTANT_STARTED" in init, "no retry when setup outruns it"
 
 
 def test_self_hosted_mode_is_gone():

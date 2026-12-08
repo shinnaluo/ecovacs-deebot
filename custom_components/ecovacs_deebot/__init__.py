@@ -16,8 +16,8 @@ from pathlib import Path
 
 from sucks import VacBot
 
-from homeassistant.const import CONF_DEVICE_ID, Platform
-from homeassistant.core import HomeAssistant
+from homeassistant.const import CONF_DEVICE_ID, EVENT_HOMEASSISTANT_STARTED, Platform
+from homeassistant.core import Event, HomeAssistant
 from homeassistant.helpers import config_validation as cv
 from homeassistant.helpers import issue_registry as ir
 from homeassistant.helpers.typing import ConfigType
@@ -68,6 +68,25 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
 
 
 async def _async_setup_dialog_patch(hass: HomeAssistant) -> None:
+    """Register the layout patch for the vacuum dialog, retrying if needed.
+
+    Registration is deliberately soft: ``frontend`` is not declared as a
+    manifest dependency, because Headless installs and the test harness ship
+    Home Assistant without the compiled frontend package, and a missing
+    dependency there would fail the whole integration. Registering nothing is
+    the correct outcome in that case - the dialog just keeps its stock layout.
+    """
+    if await _async_register_dialog_patch(hass):
+        return
+    if not hass.is_running:
+        # Setup can outrun the frontend during a fresh boot; try again once.
+        async def _retry(_event: Event) -> None:
+            await _async_register_dialog_patch(hass)
+
+        hass.bus.async_listen_once(EVENT_HOMEASSISTANT_STARTED, _retry)
+
+
+async def _async_register_dialog_patch(hass: HomeAssistant) -> bool:
     """Serve and load the small layout patch for the vacuum dialog.
 
     The vacuum more-info header draws a 36px state line directly above the
@@ -80,14 +99,17 @@ async def _async_setup_dialog_patch(hass: HomeAssistant) -> None:
     try:
         from homeassistant.components.frontend import add_extra_js_url
         from homeassistant.components.http import StaticPathConfig
-    except ImportError:  # pragma: no cover - both are manifest dependencies
-        _LOGGER.debug("frontend/http unavailable, skipping the dialog patch")
-        return
+    except ImportError:  # pragma: no cover - no frontend package at all
+        _LOGGER.debug("frontend unavailable, skipping the dialog patch")
+        return False
+
+    if getattr(hass, "http", None) is None:
+        return False
 
     asset = Path(__file__).with_name("frontend") / UI_JS_FILE
     if not asset.is_file():
         _LOGGER.warning("dialog patch asset is missing: %s", asset)
-        return
+        return False
 
     try:
         await hass.http.async_register_static_paths(
@@ -96,7 +118,13 @@ async def _async_setup_dialog_patch(hass: HomeAssistant) -> None:
     except Exception:  # noqa: BLE001 - the path may already exist in-process
         _LOGGER.debug("static path %s is already registered", UI_JS_URL)
 
-    add_extra_js_url(hass, UI_JS_URL)
+    try:
+        add_extra_js_url(hass, UI_JS_URL)
+    except KeyError:
+        # ``frontend`` has not finished setting up; the caller retries.
+        _LOGGER.debug("frontend is not ready, will retry the dialog patch")
+        return False
+    return True
 
 
 async def async_support_for(

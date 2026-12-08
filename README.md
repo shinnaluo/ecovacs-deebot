@@ -130,7 +130,7 @@ action: ecovacs_deebot.check_classes
 - 只作用于**真空吸尘器弹窗**（`more-info-vacuum`），其它弹窗和组件一律不碰；
 - 内容是几行 CSS（状态行高 1.2 → 1.5；电量从绝对定位改回正常流，跟在时间后面）；
 - 实现是 `frontend/ecovacs_deebot_ui.js`，启动时注册静态路径并作为前端模块加载，
-  不改任何 Home Assistant 源码。
+  不改任何 Home Assistant 源码。没装前端包的环境（无头安装）会直接跳过。
 
 唯一的副作用是电量从「贴最右」变成「跟在时间后面」。上游哪天修好了，把这个文件连同
 `__init__.py` 里的 `_async_setup_dialog_patch` 一起删掉即可。
